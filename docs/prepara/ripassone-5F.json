@@ -1,0 +1,1228 @@
+{
+ "titolo": "Preparazione · Ripassone full-stack (5F)",
+ "contesto": "<p class=\"foglio\">📝 Allenati come nella verifica: <b>prima disegna lo schema di questo contesto</b> su un foglio (pezzi e porte, tabelle, API, chi parla con chi), poi rispondi.</p>\n<p><b>La gelateria GelateriaGalvani</b> vuole un sito per ordinare coppe da asporto.</p>\n<table>\n<tr><th>Pezzo</th><th>Dove gira</th><th>Cosa contiene</th></tr>\n<tr><td><b>MySQL</b><br>database <code>gelateria</code></td><td>container <code>db</code>, porta 3306</td><td>tabella <code>gusti</code> (id, nome, prezzo DECIMAL(6,2), disponibile)<br>tabelle <code>ordini</code> e <code>righe_ordine</code></td></tr>\n<tr><td><b>Flask</b> <code>app.py</code></td><td>container <code>app</code>, porta 5000</td><td><code>GET /api/gusti?cerca=…</code>: i gusti che contengono il testo, con <code>prezzo_coppa</code> = prezzo × 2<br><code>GET /api/gusti/&lt;id&gt;</code> · <code>DELETE /api/gusti/&lt;id&gt;</code> · <code>POST /api/ordini</code></td></tr>\n<tr><td><b>Angular</b></td><td>server front-end <code>ng serve</code> sulla porta 4200; il codice Angular <b>gira nel browser</b></td><td>pagine <code>/</code> (lista con ricerca), <code>/gusto/:id</code>, <code>/carrello</code><br><code>GustoService</code> (HTTP) · <code>CarrelloService</code> (in memoria) · <code>proxy.conf.json</code>: <code>/api</code> → Flask</td></tr>\n</table>",
+ "scenari": [
+  {
+   "ctx": "GelateriaGalvani",
+   "tab": "gusti",
+   "one": "gusto",
+   "Cls": "Gusto",
+   "Svc": "GustoService",
+   "svc": "gusto",
+   "txt": "nome",
+   "base": "prezzo",
+   "comp": "prezzo_coppa",
+   "O": "ordini",
+   "O1": "ordine",
+   "R": "righe_ordine",
+   "cart": "carrello",
+   "Cart": "CarrelloService"
+  }
+ ],
+ "istruzioni": "Esercitazione libera: niente tempo e niente voto. Rispondi, poi premi <b>Controlla</b>. Se sbagli, prova a capire perché prima di guardare la <b>Risposta esatta</b> o la <b>Spiegazione</b>. Gli esercizi sono dello stesso tipo della verifica, ma con un contesto e domande diverse.",
+ "esercizi": [
+  {
+   "id": "p1",
+   "tipo": "messaggi",
+   "titolo": "Chi parla con chi",
+   "partecipanti": [
+    {
+     "id": "br",
+     "t": "Browser",
+     "sub": "qui gira Angular"
+    },
+    {
+     "id": "ng",
+     "t": "Server front-end",
+     "sub": "ng serve :4200 + proxy"
+    },
+    {
+     "id": "fl",
+     "t": "Flask",
+     "sub": "porta 5000"
+    },
+    {
+     "id": "db",
+     "t": "MySQL",
+     "sub": "porta 3306"
+    }
+   ],
+   "strisce": [
+    {
+     "id": "a01",
+     "da": "br",
+     "a": "br",
+     "t": "Angular legge il testo «ciocc» dalla casella"
+    },
+    {
+     "id": "a02",
+     "da": "br",
+     "a": "ng",
+     "t": "GET /api/gusti?cerca=ciocc"
+    },
+    {
+     "id": "a03",
+     "da": "ng",
+     "a": "fl",
+     "t": "GET /api/gusti?cerca=ciocc  (inoltrata dal proxy)"
+    },
+    {
+     "id": "a04",
+     "da": "fl",
+     "a": "db",
+     "t": "SELECT … WHERE nome LIKE '%ciocc%'"
+    },
+    {
+     "id": "a05",
+     "da": "db",
+     "a": "fl",
+     "t": "righe trovate"
+    },
+    {
+     "id": "a06",
+     "da": "fl",
+     "a": "ng",
+     "t": "200 + JSON"
+    },
+    {
+     "id": "a07",
+     "da": "ng",
+     "a": "br",
+     "t": "200 + JSON  (inoltrata)"
+    },
+    {
+     "id": "a08",
+     "da": "br",
+     "a": "br",
+     "t": "il signal cambia e Angular ridisegna la lista"
+    },
+    {
+     "id": "b01",
+     "da": "br",
+     "a": "ng",
+     "t": "GET /gusto/7  (pagina ricaricata)"
+    },
+    {
+     "id": "b02",
+     "da": "ng",
+     "a": "br",
+     "t": "index.html + JavaScript (la stessa pagina per ogni rotta)"
+    },
+    {
+     "id": "b03",
+     "da": "br",
+     "a": "br",
+     "t": "il Router mostra il componente Dettaglio"
+    },
+    {
+     "id": "b04",
+     "da": "br",
+     "a": "ng",
+     "t": "GET /api/gusti/7"
+    },
+    {
+     "id": "b05",
+     "da": "ng",
+     "a": "fl",
+     "t": "GET /api/gusti/7  (inoltrata)"
+    },
+    {
+     "id": "b06",
+     "da": "fl",
+     "a": "db",
+     "t": "SELECT … WHERE id = 7"
+    },
+    {
+     "id": "b07",
+     "da": "db",
+     "a": "fl",
+     "t": "nessuna riga"
+    },
+    {
+     "id": "b08",
+     "da": "fl",
+     "a": "ng",
+     "t": "404 + {\"errore\": …}"
+    },
+    {
+     "id": "b09",
+     "da": "ng",
+     "a": "br",
+     "t": "404  (inoltrata)"
+    },
+    {
+     "id": "b10",
+     "da": "br",
+     "a": "br",
+     "t": "error della subscribe: «gusto non trovato»"
+    },
+    {
+     "id": "c01",
+     "da": "br",
+     "a": "ng",
+     "t": "DELETE /api/gusti/4"
+    },
+    {
+     "id": "c02",
+     "da": "ng",
+     "a": "fl",
+     "t": "DELETE /api/gusti/4  (inoltrata dal proxy)"
+    },
+    {
+     "id": "c03",
+     "da": "fl",
+     "a": "db",
+     "t": "DELETE FROM gusti WHERE id = 4, poi COMMIT"
+    },
+    {
+     "id": "c04",
+     "da": "db",
+     "a": "fl",
+     "t": "1 riga cancellata"
+    },
+    {
+     "id": "c05",
+     "da": "fl",
+     "a": "ng",
+     "t": "204  (nessun contenuto)"
+    },
+    {
+     "id": "c06",
+     "da": "ng",
+     "a": "br",
+     "t": "204  (inoltrata)"
+    },
+    {
+     "id": "c07",
+     "da": "br",
+     "a": "br",
+     "t": "Angular toglie il gusto dal signal della lista"
+    },
+    {
+     "id": "z01",
+     "da": "br",
+     "a": "db",
+     "t": "SELECT … WHERE nome LIKE '%ciocc%'"
+    },
+    {
+     "id": "z02",
+     "da": "ng",
+     "a": "db",
+     "t": "SELECT … WHERE nome LIKE '%ciocc%'"
+    },
+    {
+     "id": "z03",
+     "da": "br",
+     "a": "fl",
+     "t": "GET /api/gusti?cerca=ciocc  (diretta)"
+    },
+    {
+     "id": "z04",
+     "da": "fl",
+     "a": "br",
+     "t": "pagina HTML con i gusti"
+    },
+    {
+     "id": "z05",
+     "da": "db",
+     "a": "br",
+     "t": "righe trovate"
+    },
+    {
+     "id": "z06",
+     "da": "fl",
+     "a": "fl",
+     "t": "Flask ridisegna la lista"
+    },
+    {
+     "id": "z07",
+     "da": "ng",
+     "a": "br",
+     "t": "pagina /gusto/7 già con i dati"
+    },
+    {
+     "id": "z08",
+     "da": "br",
+     "a": "fl",
+     "t": "GET /gusto/7"
+    },
+    {
+     "id": "z09",
+     "da": "fl",
+     "a": "ng",
+     "t": "200 + oggetto vuoto"
+    },
+    {
+     "id": "z10",
+     "da": "db",
+     "a": "fl",
+     "t": "404"
+    },
+    {
+     "id": "z11",
+     "da": "ng",
+     "a": "br",
+     "t": "200 + lista vuota"
+    },
+    {
+     "id": "z12",
+     "da": "ng",
+     "a": "db",
+     "t": "SELECT … FROM gusti"
+    },
+    {
+     "id": "z13",
+     "da": "br",
+     "a": "br",
+     "t": "Angular legge i gusti da MySQL"
+    },
+    {
+     "id": "z14",
+     "da": "ng",
+     "a": "fl",
+     "t": "GET /gusto/7"
+    },
+    {
+     "id": "z15",
+     "da": "fl",
+     "a": "br",
+     "t": "404  (diretta)"
+    },
+    {
+     "id": "z16",
+     "da": "br",
+     "a": "fl",
+     "t": "GET /api/gusti  (diretta)"
+    },
+    {
+     "id": "z17",
+     "da": "br",
+     "a": "db",
+     "t": "DELETE FROM gusti WHERE id = 4"
+    },
+    {
+     "id": "z18",
+     "da": "ng",
+     "a": "db",
+     "t": "DELETE FROM gusti WHERE id = 4"
+    },
+    {
+     "id": "z19",
+     "da": "fl",
+     "a": "ng",
+     "t": "200 + lista aggiornata"
+    },
+    {
+     "id": "z20",
+     "da": "db",
+     "a": "br",
+     "t": "1 riga cancellata"
+    },
+    {
+     "id": "z21",
+     "da": "br",
+     "a": "ng",
+     "t": "GET /api/gusti/4"
+    }
+   ],
+   "testo": "Scegli riga per riga il messaggio giusto. Le righe sono in ordine di tempo.",
+   "passaggi": [
+    {
+     "id": "S1",
+     "titolo": "Scena 1 · Nella lista il cliente scrive «ciocc» nella casella di ricerca: compaiono solo i gusti al cioccolato.",
+     "righe": [
+      [
+       "a01",
+       "z13",
+       "a02"
+      ],
+      [
+       "a02",
+       "z03",
+       "z01"
+      ],
+      [
+       "a03",
+       "z02",
+       "z03"
+      ],
+      [
+       "a04",
+       "z01",
+       "z02"
+      ],
+      [
+       "a05",
+       "z05",
+       "z10"
+      ],
+      [
+       "a06",
+       "z04",
+       "z09"
+      ],
+      [
+       "a07",
+       "z04",
+       "z11"
+      ],
+      [
+       "a08",
+       "z06",
+       "z13"
+      ]
+     ],
+     "giuste": [
+      "a01",
+      "a02",
+      "a03",
+      "a04",
+      "a05",
+      "a06",
+      "a07",
+      "a08"
+     ],
+     "spiegazione": "La ricerca parte dal <b>browser</b>: Angular legge la casella e chiede <code>/api/gusti?cerca=ciocc</code> al server front-end, che la inoltra a Flask (proxy). Solo Flask parla con MySQL (con <code>LIKE</code> e i segnaposti). La risposta torna in JSON per la stessa strada; poi Angular, nel browser, aggiorna il signal e ridisegna la lista. Nessuna pagina HTML viene da Flask."
+    },
+    {
+     "id": "S2",
+     "titolo": "Scena 2 · Il cliente scrive a mano <code>localhost:4200/gusto/7</code> nella barra degli indirizzi, ma il gusto 7 non esiste.",
+     "righe": [
+      [
+       "b01",
+       "z08",
+       "b04"
+      ],
+      [
+       "b02",
+       "z07",
+       "z04"
+      ],
+      [
+       "b03",
+       "z06",
+       "b04"
+      ],
+      [
+       "b04",
+       "z03",
+       "z08"
+      ],
+      [
+       "b05",
+       "z14",
+       "z12"
+      ],
+      [
+       "b06",
+       "z12",
+       "z01"
+      ],
+      [
+       "b07",
+       "z10",
+       "z05"
+      ],
+      [
+       "b08",
+       "z09",
+       "z15"
+      ],
+      [
+       "b09",
+       "z15",
+       "z11"
+      ],
+      [
+       "b10",
+       "z06",
+       "z13"
+      ]
+     ],
+     "giuste": [
+      "b01",
+      "b02",
+      "b03",
+      "b04",
+      "b05",
+      "b06",
+      "b07",
+      "b08",
+      "b09",
+      "b10"
+     ],
+     "spiegazione": "Ricaricando la pagina il browser chiede <code>/gusto/7</code> al server front-end, che risponde con <b>la stessa index.html</b> di sempre: le rotte di Angular esistono solo nel browser. Poi il Router mostra Dettaglio, che chiede i dati a <code>/api/gusti/7</code>. Flask non trova righe e risponde <b>404</b>; nel browser viene chiamata la funzione <code>error</code> della subscribe."
+    },
+    {
+     "id": "S3",
+     "titolo": "Scena 3 · Il gestore preme «Elimina» sul gusto 4: il gusto sparisce dalla lista.",
+     "righe": [
+      [
+       "c01",
+       "z21",
+       "z17"
+      ],
+      [
+       "c02",
+       "z18",
+       "z14"
+      ],
+      [
+       "c03",
+       "z17",
+       "z18"
+      ],
+      [
+       "c04",
+       "z20",
+       "z10"
+      ],
+      [
+       "c05",
+       "z19",
+       "z15"
+      ],
+      [
+       "c06",
+       "z11",
+       "z15"
+      ],
+      [
+       "c07",
+       "z06",
+       "z13"
+      ]
+     ],
+     "giuste": [
+      "c01",
+      "c02",
+      "c03",
+      "c04",
+      "c05",
+      "c06",
+      "c07"
+     ],
+     "spiegazione": "Anche la cancellazione parte dal <b>browser</b>: <code>DELETE /api/gusti/4</code> passa dal proxy del server front-end e arriva a Flask, l'unico che parla con MySQL (DELETE e COMMIT). Flask risponde <b>204</b>, senza contenuto; nel browser Angular toglie il gusto dal signal e la lista si ridisegna, senza ricaricare la pagina."
+    }
+   ]
+  },
+  {
+   "id": "p2",
+   "tipo": "sequenze",
+   "titolo": "Git: il branch del frontend e il tag",
+   "testo": "Il backend è già in <code>main</code> (commit di merge M1). Ora sviluppi il frontend su un branch, lo provi, lo unisci e marchi la versione.",
+   "strisce": [
+    {
+     "id": "g01",
+     "t": "git switch main"
+    },
+    {
+     "id": "g02",
+     "t": "git switch -c frontend"
+    },
+    {
+     "id": "g03",
+     "t": "git switch frontend"
+    },
+    {
+     "id": "g04",
+     "t": "ng generate component lista"
+    },
+    {
+     "id": "g05",
+     "t": "ng serve --proxy-config proxy.conf.json"
+    },
+    {
+     "id": "g06",
+     "t": "git add ."
+    },
+    {
+     "id": "g07",
+     "t": "git commit -m \"lista dei gusti\""
+    },
+    {
+     "id": "g08",
+     "t": "git commit -am \"lista dei gusti\""
+    },
+    {
+     "id": "g09",
+     "t": "git push -u origin frontend"
+    },
+    {
+     "id": "g10",
+     "t": "git push"
+    },
+    {
+     "id": "g11",
+     "t": "git merge --no-ff frontend"
+    },
+    {
+     "id": "g12",
+     "t": "git merge frontend"
+    },
+    {
+     "id": "g13",
+     "t": "git merge main"
+    },
+    {
+     "id": "g14",
+     "t": "git tag v1.0"
+    },
+    {
+     "id": "g15",
+     "t": "git branch v1.0"
+    },
+    {
+     "id": "g16",
+     "t": "git push origin main"
+    },
+    {
+     "id": "g17",
+     "t": "git push --tags"
+    },
+    {
+     "id": "g18",
+     "t": "ng new gelateria"
+    }
+   ],
+   "stati": [
+    {
+     "l": "A",
+     "note": "sei su <code>main</code>, che contiene il backend",
+     "git": "… → M1 ← main (HEAD)"
+    },
+    {
+     "l": "B",
+     "note": "F1 aggiunge il componente <code>lista</code>, provato nel browser; il branch è anche su GitHub",
+     "git": "M1 (main) → F1 ← frontend (HEAD)  ·  origin/frontend = F1"
+    },
+    {
+     "l": "C",
+     "note": "<code>frontend</code> unito con il commit di merge M2, versione marcata <code>v1.0</code>, tutto su GitHub",
+     "git": "M1 + F1 → M2 ← main (HEAD), tag v1.0"
+    }
+   ],
+   "passaggi": [
+    {
+     "id": "AB",
+     "da": "A",
+     "a": "B",
+     "righe": [
+      [
+       "g02",
+       "g03",
+       "g01"
+      ],
+      [
+       "g04",
+       "g18",
+       "g05"
+      ],
+      [
+       "g05",
+       "g06",
+       "g04"
+      ],
+      [
+       "g06",
+       "g08",
+       "g10"
+      ],
+      [
+       "g07",
+       "g08",
+       "g10"
+      ],
+      [
+       "g09",
+       "g10",
+       "g16"
+      ]
+     ],
+     "giuste": [
+      "g02",
+      "g04",
+      "g05",
+      "g06",
+      "g07",
+      "g09"
+     ],
+     "spiegazione": "<code>git switch -c frontend</code> crea il branch e ci sposta HEAD. Il componente si genera con la CLI e si <b>prova</b> con <code>ng serve</code> prima del commit. <code>git add .</code> serve perché i file sono nuovi (<code>commit -am</code> li ignorerebbe). Il primo push di un branch nuovo è <code>git push -u origin frontend</code>."
+    },
+    {
+     "id": "BC",
+     "da": "B",
+     "a": "C",
+     "righe": [
+      [
+       "g01",
+       "g13",
+       "g03"
+      ],
+      [
+       "g11",
+       "g12",
+       "g13"
+      ],
+      [
+       "g14",
+       "g15",
+       "g17"
+      ],
+      [
+       "g16",
+       "g09",
+       "g17"
+      ],
+      [
+       "g17",
+       "g10",
+       "g14"
+      ]
+     ],
+     "giuste": [
+      "g01",
+      "g11",
+      "g14",
+      "g16",
+      "g17"
+     ],
+     "spiegazione": "Il merge si fa stando su <code>main</code>. <code>--no-ff</code> crea comunque il commit di merge M2, così nella storia si vede il lavoro del frontend. <code>git tag v1.0</code> marca la versione (un branch non è un tag). <code>git push</code> non manda i tag: serve <code>git push --tags</code>."
+    }
+   ]
+  },
+  {
+   "id": "p3",
+   "tipo": "riquadri",
+   "titolo": "Flask: ricerca e cancellazione",
+   "testo": "Completa le due route. Scegli in ogni riquadro, poi controlla.",
+   "file": [
+    {
+     "nome": "app.py",
+     "nota": "",
+     "codice": "# GET /api/gusti?cerca=ciocc\n@app.get(\"/api/gusti\")\ndef lista():\n    q = request.[[1]](\"cerca\", \"\")\n    cur = conn.cursor()\n    cur.execute(\"SELECT id, nome, prezzo * 2 AS prezzo_coppa FROM gusti WHERE nome [[2]] %s\", (\"%\" + q + \"%\",))\n    return jsonify([{\"id\": r[0], \"nome\": r[1], \"prezzo_coppa\": float(r[2])} for r in cur.[[3]]()])\n\n# DELETE /api/gusti/7\n@app.[[4]](\"/api/gusti/<int:id>\")\ndef cancella(id):\n    cur = conn.cursor()\n    cur.execute(\"DELETE FROM gusti WHERE id = %s\", (id,))\n    if cur.[[5]] == 0:                 # nessuna riga cancellata\n        return jsonify({\"errore\": \"non trovato\"}), 404\n    conn.[[6]]()\n    return \"\", [[7]]   # fatto, senza contenuto"
+    }
+   ],
+   "strisce": [
+    {
+     "id": "r01",
+     "t": "args.get"
+    },
+    {
+     "id": "r02",
+     "t": "get_json"
+    },
+    {
+     "id": "r03",
+     "t": "form"
+    },
+    {
+     "id": "r04",
+     "t": "LIKE"
+    },
+    {
+     "id": "r05",
+     "t": "="
+    },
+    {
+     "id": "r06",
+     "t": "IN"
+    },
+    {
+     "id": "r07",
+     "t": "fetchall"
+    },
+    {
+     "id": "r08",
+     "t": "fetchone"
+    },
+    {
+     "id": "r09",
+     "t": "lastrowid"
+    },
+    {
+     "id": "r10",
+     "t": "delete"
+    },
+    {
+     "id": "r11",
+     "t": "get"
+    },
+    {
+     "id": "r12",
+     "t": "post"
+    },
+    {
+     "id": "r13",
+     "t": "rowcount"
+    },
+    {
+     "id": "r14",
+     "t": "commit"
+    },
+    {
+     "id": "r15",
+     "t": "close"
+    },
+    {
+     "id": "r16",
+     "t": "204"
+    },
+    {
+     "id": "r17",
+     "t": "201"
+    },
+    {
+     "id": "r18",
+     "t": "404"
+    }
+   ],
+   "scelte": {
+    "1": [
+     "r01",
+     "r02",
+     "r03"
+    ],
+    "2": [
+     "r04",
+     "r05",
+     "r06"
+    ],
+    "3": [
+     "r07",
+     "r08",
+     "r09"
+    ],
+    "4": [
+     "r10",
+     "r11",
+     "r12"
+    ],
+    "5": [
+     "r13",
+     "r09",
+     "r08"
+    ],
+    "6": [
+     "r14",
+     "r15"
+    ],
+    "7": [
+     "r16",
+     "r17",
+     "r18"
+    ]
+   },
+   "soluzioni": {
+    "1": "r01",
+    "2": "r04",
+    "3": "r07",
+    "4": "r10",
+    "5": "r13",
+    "6": "r14",
+    "7": "r16"
+   },
+   "spiegazioni": {
+    "1": "I parametri dopo <code>?</code> nell'URL si leggono con <code>request.args.get</code>; <code>get_json()</code> è per il body di una POST.",
+    "2": "<code>LIKE</code> con <code>%testo%</code> cerca il testo in qualsiasi punto del nome. Il valore va comunque nei segnaposti: niente SQL injection.",
+    "3": "Servono tutte le righe trovate: <code>fetchall()</code>.",
+    "4": "Cancellare una risorsa è il metodo HTTP <b>DELETE</b>.",
+    "5": "<code>rowcount</code> dice quante righe ha toccato l'ultima query: 0 vuol dire che il gusto non esisteva.",
+    "6": "Senza <code>commit()</code> la cancellazione non diventa definitiva.",
+    "7": "<b>204 No Content</b>: tutto bene, non c'è niente da restituire."
+   }
+  },
+  {
+   "id": "p4",
+   "tipo": "riquadri",
+   "titolo": "Angular: ricerca ed errori",
+   "testo": "Completa il servizio e il componente della lista.",
+   "file": [
+    {
+     "nome": "gusto-service.ts",
+     "nota": "",
+     "codice": "cerca(q: string) {\n  return this.http.get<Gusto[]>('/api/gusti', { [[1]]: { cerca: q } });\n}"
+    },
+    {
+     "nome": "lista.ts",
+     "nota": "",
+     "codice": "gusti = signal<Gusto[]>([]);\nerrore = signal('');\n\ncerca(q: string) {\n  this.svc.cerca(q).subscribe({\n    next: d => this.gusti.[[2]](d),\n    [[3]]: e => this.errore.set('Server non raggiungibile')\n  });\n}"
+    },
+    {
+     "nome": "lista.html",
+     "nota": "",
+     "codice": "<input #box ([[4]])=\"cerca(box.value)\">\n@if ([[5]]) {\n  <p class=\"errore\">{{ errore() }}</p>\n}\n@for (g of gusti(); track g.id) { <a routerLink=\"/gusto/{{ g.id }}\">{{ g.nome }}</a> }"
+    }
+   ],
+   "strisce": [
+    {
+     "id": "n01",
+     "t": "params"
+    },
+    {
+     "id": "n02",
+     "t": "body"
+    },
+    {
+     "id": "n03",
+     "t": "headers"
+    },
+    {
+     "id": "n04",
+     "t": "set"
+    },
+    {
+     "id": "n05",
+     "t": "push"
+    },
+    {
+     "id": "n06",
+     "t": "next"
+    },
+    {
+     "id": "n07",
+     "t": "error"
+    },
+    {
+     "id": "n08",
+     "t": "catch"
+    },
+    {
+     "id": "n09",
+     "t": "complete"
+    },
+    {
+     "id": "n10",
+     "t": "input"
+    },
+    {
+     "id": "n11",
+     "t": "click"
+    },
+    {
+     "id": "n12",
+     "t": "submit"
+    },
+    {
+     "id": "n13",
+     "t": "errore()"
+    },
+    {
+     "id": "n14",
+     "t": "errore"
+    },
+    {
+     "id": "n15",
+     "t": "gusti()"
+    }
+   ],
+   "scelte": {
+    "1": [
+     "n01",
+     "n02",
+     "n03"
+    ],
+    "2": [
+     "n04",
+     "n05",
+     "n06"
+    ],
+    "3": [
+     "n07",
+     "n08",
+     "n09"
+    ],
+    "4": [
+     "n10",
+     "n11",
+     "n12"
+    ],
+    "5": [
+     "n13",
+     "n14",
+     "n15"
+    ]
+   },
+   "soluzioni": {
+    "1": "n01",
+    "2": "n04",
+    "3": "n07",
+    "4": "n10",
+    "5": "n13"
+   },
+   "spiegazioni": {
+    "1": "Con <code>params</code> HttpClient aggiunge <code>?cerca=…</code> all'URL. Una GET non ha body.",
+    "2": "Un signal si aggiorna con <code>set</code>: Angular (zoneless) se ne accorge e ridisegna.",
+    "3": "Se la richiesta fallisce (Flask spento, 404, 500) viene chiamata la funzione <code>error</code>.",
+    "4": "L'evento <code>(input)</code> parte a ogni carattere scritto nella casella.",
+    "5": "Il signal si legge chiamandolo: <code>errore()</code>. Una stringa vuota vale falso, quindi il messaggio compare solo se c'è un errore."
+   }
+  },
+  {
+   "id": "p5",
+   "tipo": "crocette",
+   "titolo": "Crocette",
+   "domande": [
+    {
+     "id": "q01",
+     "t": "Il cliente apre la lista dei gusti. Chi esegue il codice del componente <code>Lista</code>?",
+     "opzioni": [
+      {
+       "id": "q01o0",
+       "t": "Il server front-end"
+      },
+      {
+       "id": "q01o1",
+       "t": "Il browser del cliente"
+      },
+      {
+       "id": "q01o2",
+       "t": "Flask"
+      },
+      {
+       "id": "q01o3",
+       "t": "MySQL"
+      }
+     ],
+     "giusta": "q01o1",
+     "spiegazione": "Angular viene scaricato dal server front-end ma <b>gira nel browser</b>: componenti, servizi e Router sono JavaScript eseguito lì."
+    },
+    {
+     "id": "q02",
+     "t": "Il cliente ricarica <code>localhost:4200/gusto/7</code>. Cosa risponde il server front-end?",
+     "opzioni": [
+      {
+       "id": "q02o0",
+       "t": "La pagina del gusto 7 già pronta"
+      },
+      {
+       "id": "q02o1",
+       "t": "Un 404, perché il file non esiste"
+      },
+      {
+       "id": "q02o2",
+       "t": "La stessa index.html di sempre"
+      },
+      {
+       "id": "q02o3",
+       "t": "Il JSON del gusto 7"
+      }
+     ],
+     "giusta": "q02o2",
+     "spiegazione": "<code>/gusto/7</code> è una rotta di Angular, non un file: il server front-end manda sempre <code>index.html</code> e poi il Router, nel browser, sceglie il componente."
+    },
+    {
+     "id": "q03",
+     "t": "Nel servizio si scrive <code>'/api/gusti'</code>, senza <code>localhost:5000</code>. Perché funziona?",
+     "opzioni": [
+      {
+       "id": "q03o0",
+       "t": "Perché Angular conosce da solo la porta di Flask"
+      },
+      {
+       "id": "q03o1",
+       "t": "La richiesta va alla stessa origine (4200) e il proxy la porta a Flask"
+      },
+      {
+       "id": "q03o2",
+       "t": "Perché Flask ascolta anche sulla porta 4200"
+      },
+      {
+       "id": "q03o3",
+       "t": "Perché il browser prova tutte le porte"
+      }
+     ],
+     "giusta": "q03o1",
+     "spiegazione": "Senza host e porta, il browser manda la richiesta allo stesso server da cui ha preso la pagina (porta 4200). Lì c'è il proxy, che la inoltra a Flask: per il browser è tutto una sola origine."
+    },
+    {
+     "id": "q04",
+     "t": "Il server front-end (<code>ng serve</code>) è spento, Flask è acceso. Cosa succede aprendo <code>localhost:4200</code>?",
+     "opzioni": [
+      {
+       "id": "q04o0",
+       "t": "La pagina si apre ma senza gusti"
+      },
+      {
+       "id": "q04o1",
+       "t": "La pagina non si apre: nessuno manda i file di Angular"
+      },
+      {
+       "id": "q04o2",
+       "t": "Flask manda la pagina al suo posto"
+      },
+      {
+       "id": "q04o3",
+       "t": "Il browser usa la pagina dell'ultima volta"
+      }
+     ],
+     "giusta": "q04o1",
+     "spiegazione": "La pagina e il JavaScript di Angular li manda il server front-end. Se è spento, il browser non riceve niente, anche se Flask funziona."
+    },
+    {
+     "id": "q05",
+     "t": "Flask è acceso ma il cliente chiama <code>/api/gelati</code>, una route che non esiste. Che codice riceve?",
+     "opzioni": [
+      {
+       "id": "q05o0",
+       "t": "200 con lista vuota"
+      },
+      {
+       "id": "q05o1",
+       "t": "404"
+      },
+      {
+       "id": "q05o2",
+       "t": "500"
+      },
+      {
+       "id": "q05o3",
+       "t": "201"
+      }
+     ],
+     "giusta": "q05o1",
+     "spiegazione": "Flask non ha nessuna route per quell'URL: risponde <b>404 Not Found</b>. Il 500 è per un errore dentro una route che esiste."
+    },
+    {
+     "id": "q06",
+     "t": "Dove guardi, nel browser, il JSON che arriva da Flask?",
+     "opzioni": [
+      {
+       "id": "q06o0",
+       "t": "Nel codice sorgente della pagina"
+      },
+      {
+       "id": "q06o1",
+       "t": "In F12 › Network, sulla richiesta /api/gusti"
+      },
+      {
+       "id": "q06o2",
+       "t": "In MySQL Workbench"
+      },
+      {
+       "id": "q06o3",
+       "t": "Nel file proxy.conf.json"
+      }
+     ],
+     "giusta": "q06o1",
+     "spiegazione": "Nel pannello <b>Network</b> degli strumenti per sviluppatori vedi ogni richiesta del browser: metodo, URL, codice, header e la risposta JSON."
+    },
+    {
+     "id": "q07",
+     "t": "Quale metodo e quale codice per cancellare il gusto 7 quando tutto va bene?",
+     "opzioni": [
+      {
+       "id": "q07o0",
+       "t": "GET e 200"
+      },
+      {
+       "id": "q07o1",
+       "t": "DELETE e 204"
+      },
+      {
+       "id": "q07o2",
+       "t": "POST e 201"
+      },
+      {
+       "id": "q07o3",
+       "t": "DELETE e 404"
+      }
+     ],
+     "giusta": "q07o1",
+     "spiegazione": "Cancellare = <b>DELETE</b>; se è andata bene e non c'è niente da restituire, <b>204 No Content</b>."
+    },
+    {
+     "id": "q08",
+     "t": "Nella ricerca scrivi <code>\"… WHERE nome LIKE '%\" + q + \"%'\"</code>. Cosa rischi?",
+     "opzioni": [
+      {
+       "id": "q08o0",
+       "t": "Niente, LIKE è sicuro"
+      },
+      {
+       "id": "q08o1",
+       "t": "Una SQL injection, perché il testo entra nella query"
+      },
+      {
+       "id": "q08o2",
+       "t": "Che la ricerca diventi lenta"
+      },
+      {
+       "id": "q08o3",
+       "t": "Un errore di Angular"
+      }
+     ],
+     "giusta": "q08o1",
+     "spiegazione": "Il testo del cliente viene incollato nella query: può cambiarne il significato. Va passato nei segnaposti: <code>LIKE %s</code> e <code>(\"%\" + q + \"%\",)</code>."
+    },
+    {
+     "id": "q09",
+     "t": "Perché <code>gusti</code> è un <code>signal</code>?",
+     "opzioni": [
+      {
+       "id": "q09o0",
+       "t": "Per salvarlo in MySQL"
+      },
+      {
+       "id": "q09o1",
+       "t": "Perché Angular zoneless si accorga che è cambiato"
+      },
+      {
+       "id": "q09o2",
+       "t": "Per mandarlo a Flask"
+      },
+      {
+       "id": "q09o3",
+       "t": "Perché le liste devono essere signal"
+      }
+     ],
+     "giusta": "q09o1",
+     "spiegazione": "Senza Zone.js Angular non controlla da solo le variabili: il signal lo avvisa quando cambia, così ridisegna la lista."
+    },
+    {
+     "id": "q10",
+     "t": "«Conferma ordine»: che richiesta parte e cosa risponde Flask se va tutto bene?",
+     "opzioni": [
+      {
+       "id": "q10o0",
+       "t": "GET /api/ordini, 200"
+      },
+      {
+       "id": "q10o1",
+       "t": "POST /api/ordini con il JSON nel body, 201"
+      },
+      {
+       "id": "q10o2",
+       "t": "DELETE /api/carrello, 204"
+      },
+      {
+       "id": "q10o3",
+       "t": "Nessuna richiesta: l'ordine resta nel browser"
+      }
+     ],
+     "giusta": "q10o1",
+     "spiegazione": "Confermare crea una risorsa nuova: <b>POST</b> con i dati nel body, e Flask risponde <b>201 Created</b> con l'id del nuovo ordine."
+    }
+   ]
+  },
+  {
+   "id": "p6",
+   "tipo": "aperte",
+   "titolo": "Domande aperte",
+   "domande": [
+    {
+     "id": "d1",
+     "t": "Disegna (a parole o con frecce) il percorso della ricerca «ciocc», dal tasto premuto nella casella fino alla lista aggiornata. Per ogni freccia scrivi chi manda, chi riceve e cosa viaggia.",
+     "modello": "Browser (Angular legge la casella) → server front-end: <code>GET /api/gusti?cerca=ciocc</code> → (proxy) Flask → MySQL: <code>SELECT … LIKE %s</code> → Flask: righe → server front-end: <code>200 + JSON</code> → browser → Angular fa <code>set</code> sul signal e ridisegna.",
+     "spiegazione": "Controlla di avere: il browser che fa la richiesta, il proxy, il fatto che solo Flask parla con MySQL, JSON al ritorno, il ridisegno fatto da Angular nel browser."
+    },
+    {
+     "id": "d2",
+     "t": "Il cliente ricarica <code>/gusto/7</code> e il gusto non esiste. Spiega chi risponde a cosa (pagina e dati) e cosa vede il cliente.",
+     "modello": "La pagina: il server front-end manda <code>index.html</code> (le rotte Angular esistono solo nel browser). I dati: <code>GET /api/gusti/7</code> → Flask → MySQL nessuna riga → Flask <code>404</code> → nel browser parte <code>error</code> → il componente mostra «gusto non trovato».",
+     "spiegazione": "Il punto chiave è distinguere la <b>pagina</b> (server front-end, sempre index.html) dai <b>dati</b> (Flask, 404)."
+    }
+   ]
+  }
+ ]
+}

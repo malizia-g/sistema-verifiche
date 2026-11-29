@@ -3,7 +3,8 @@
 Scrive la pagina wiki "Registro verifiche" partendo da verifiche.config.json.
 Le verifiche sono divise per materia e anno di corso (TPSI - 3, TPSI - 4, …).
 Per ogni verifica: foglio Google (risposte e correzione), pannello docente e pagina studenti.
-Facoltativi, nel config della verifica: "laboratorio" (link al foglio del lavoro in laboratorio)
+Facoltativi, nel config della verifica: "preparazione" (nome della pagina docs/prepara/<nome>.json),
+"laboratorio" (link al foglio del lavoro in laboratorio)
 e "carta" (link alla cartella Classroom con le risposte su carta).
 
 Uso:
@@ -56,6 +57,8 @@ def main():
         f"- Foglio \"Registro verifiche\": https://docs.google.com/spreadsheets/d/{C['registro_foglio']}/edit",
         f"- Cartella Drive \"Verifiche online\": https://drive.google.com/drive/folders/{C['drive_cartella_verifiche']}",
         "",
+        "Nella colonna **Preparazione** c'è l'esercitazione per gli studenti (stesso formato della verifica, contesto e domande diversi, con risposte e spiegazioni): il link si può dare alla classe.",
+        "",
     ]
     indice = []
     corpo = []
@@ -64,8 +67,8 @@ def main():
         ancora = re.sub(r"[^a-z0-9 -]", "", titolo.lower()).replace(" ", "-")
         indice.append(f"- [{titolo}](#{ancora})")
         corpo += [f"## {titolo}", "",
-                  "| Data | Classe | Verifica | Foglio correzioni | Docente | Studenti | Foglio da stampare | Laboratorio | Risposte su carta |",
-                  "|---|---|---|---|---|---|---|---|---|"]
+                  "| Data | Classe | Verifica | Foglio correzioni | Docente | Studenti | Preparazione | Foglio da stampare | Laboratorio | Risposte su carta |",
+                  "|---|---|---|---|---|---|---|---|---|---|"]
         elenco = sorted(gruppi[(materia, a)], key=lambda x: (x[1].get("creata", ""), x[0]), reverse=True)
         for cartella, v in elenco:
             f = v["foglio"]
@@ -75,6 +78,7 @@ def main():
                 f"| [foglio](https://docs.google.com/spreadsheets/d/{f}/edit) "
                 f"| [pannello]({sito}docente.html?v={f}) "
                 f"| [pagina]({sito}?v={f}) "
+                f"| {link(sito + 'prepara.html?p=' + v['preparazione'] if v.get('preparazione') else '', 'esercitati')} "
                 f"| [foglio]({sito}foglio.html?t={quote(nome + ' · ' + v.get('classe', ''))}) "
                 f"| {link(v.get('laboratorio'), 'foglio')} | {link(v.get('carta'), 'cartella')} |")
         corpo.append("")

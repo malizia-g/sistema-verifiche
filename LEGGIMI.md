@@ -132,6 +132,15 @@ Una domanda di crocette o aperte può avere un aiuto:
 
 Lo studente vede il pulsante **Chiedi spiegazione** con il costo. Il testo lo manda solo il server, quando lo studente lo chiede (prima non è nella pagina), e la richiesta resta negli eventi (`aiuto`, con `es.domanda`). Nelle crocette `togli` nasconde le opzioni sbagliate indicate. In correzione quella domanda vale al massimo i suoi punti meno il costo; la griglia ha la colonna «Spiegazioni chieste» e una nota per ogni domanda.
 
+## Preparazione alla verifica
+
+`docs/prepara.html?p=<nome>` è un'esercitazione per gli studenti, pubblica: stessi tipi di esercizio della verifica (diagramma dei messaggi, righe, riquadri, crocette, aperte), **senza tempo**, con i pulsanti **Controlla**, **Risposta esatta** e **Spiegazione** per ogni blocco. Le risposte restano nel browser dello studente.
+
+- Il contenuto sta in `docs/prepara/<nome>.json` e si genera da `preparazioni/<nome>/build.py`.
+- Formato come `domande.json`, più le soluzioni: nei passaggi `giuste` e `spiegazione`; nei riquadri `soluzioni` e `spiegazioni`; crocette e aperte come elenco `domande` con `giusta`/`modello` e `spiegazione`.
+- **È pubblica: deve avere contesto e domande diversi dalla verifica vera** (stessi concetti, altra angolazione).
+- Nel config della verifica, `"preparazione": "<nome>"` mette il link nella wiki (colonna Preparazione).
+
 ## Foglio della verifica
 
 `docs/foglio.html` è il foglio da stampare fronte e retro (A4) per ogni studente: nome, classe, data, codice di accesso e un riquadro a quadretti per **lo schema del contesto della verifica**; il retro è per gli appunti. Il foglio si consegna con la verifica. Con `foglio.html?t=Titolo` il titolo compare in alto (si può anche scrivere nella pagina prima di stampare). Il link è nella wiki e nel pannello docente.
