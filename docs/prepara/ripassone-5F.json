@@ -1,5 +1,6 @@
 {
  "titolo": "Preparazione · Ripassone full-stack (5F)",
+ "durata_min": 60,
  "contesto": "<p class=\"foglio\">📝 Allenati come nella verifica: <b>prima disegna lo schema di questo contesto</b> su un foglio (pezzi e porte, tabelle, API, chi parla con chi), poi rispondi.</p>\n<p><b>La gelateria GelateriaGalvani</b> vuole un sito per ordinare coppe da asporto.</p>\n<table>\n<tr><th>Pezzo</th><th>Dove gira</th><th>Cosa contiene</th></tr>\n<tr><td><b>MySQL</b><br>database <code>gelateria</code></td><td>container <code>db</code>, porta 3306</td><td>tabella <code>gusti</code> (id, nome, prezzo DECIMAL(6,2), disponibile)<br>tabelle <code>ordini</code> e <code>righe_ordine</code></td></tr>\n<tr><td><b>Flask</b> <code>app.py</code></td><td>container <code>app</code>, porta 5000</td><td><code>GET /api/gusti?cerca=…</code>: i gusti che contengono il testo, con <code>prezzo_coppa</code> = prezzo × 2<br><code>GET /api/gusti/&lt;id&gt;</code> · <code>DELETE /api/gusti/&lt;id&gt;</code> · <code>POST /api/ordini</code></td></tr>\n<tr><td><b>Angular</b></td><td>server front-end <code>ng serve</code> sulla porta 4200; il codice Angular <b>gira nel browser</b></td><td>pagine <code>/</code> (lista con ricerca), <code>/gusto/:id</code>, <code>/carrello</code><br><code>GustoService</code> (HTTP) · <code>CarrelloService</code> (in memoria) · <code>proxy.conf.json</code>: <code>/api</code> → Flask</td></tr>\n</table>",
  "scenari": [
   {
@@ -19,7 +20,7 @@
    "Cart": "CarrelloService"
   }
  ],
- "istruzioni": "Esercitazione libera: niente tempo e niente voto. Rispondi, poi premi <b>Controlla</b>. Se sbagli, prova a capire perché prima di guardare la <b>Risposta esatta</b> o la <b>Spiegazione</b>. Gli esercizi sono dello stesso tipo della verifica, ma con un contesto e domande diverse.",
+ "istruzioni": "Esercitazione libera: niente tempo e niente voto. Rispondi, poi premi <b>Controlla</b>. Se sbagli, prova a capire perché prima di guardare la <b>Risposta esatta</b> o la <b>Spiegazione</b>. Gli esercizi sono dello stesso tipo della verifica, ma con un contesto e domande diverse. Quando ti senti pronto premi <b>⏱ Simula la verifica</b>: parte il tempo, le soluzioni si nascondono e alla fine vedi il punteggio.",
  "esercizi": [
   {
    "id": "p1",

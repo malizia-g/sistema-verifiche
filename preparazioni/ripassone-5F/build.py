@@ -139,8 +139,8 @@ AP = [
 ]
 es6 = dict(id="p6", tipo="aperte", titolo="Domande aperte", domande=[{"id":q,"t":t,"modello":m,"spiegazione":sp} for q,t,m,sp in AP])
 
-D = dict(titolo="Preparazione · Ripassone full-stack (5F)", contesto=CONTESTO, scenari=[P],
- istruzioni="Esercitazione libera: niente tempo e niente voto. Rispondi, poi premi <b>Controlla</b>. Se sbagli, prova a capire perché prima di guardare la <b>Risposta esatta</b> o la <b>Spiegazione</b>. Gli esercizi sono dello stesso tipo della verifica, ma con un contesto e domande diverse.",
+D = dict(titolo="Preparazione · Ripassone full-stack (5F)", durata_min=60, contesto=CONTESTO, scenari=[P],
+ istruzioni="Esercitazione libera: niente tempo e niente voto. Rispondi, poi premi <b>Controlla</b>. Se sbagli, prova a capire perché prima di guardare la <b>Risposta esatta</b> o la <b>Spiegazione</b>. Gli esercizi sono dello stesso tipo della verifica, ma con un contesto e domande diverse. Quando ti senti pronto premi <b>⏱ Simula la verifica</b>: parte il tempo, le soluzioni si nascondono e alla fine vedi il punteggio.",
  esercizi=[es1, es2, es3, es4, es5, es6])
 os.makedirs(os.path.dirname(OUT), exist_ok=True)
 json.dump(D, open(OUT, "w", encoding="utf-8"), ensure_ascii=False, indent=1)

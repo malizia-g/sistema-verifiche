@@ -30,6 +30,55 @@ def link(url, testo):
     return f"[{testo}]({url})" if url else "—"
 
 
+def voci(elenco):
+    """più link nella stessa cella, separati da ·"""
+    v = [f"[{t}]({u})" for u, t in elenco if u]
+    return " · ".join(v) if v else "—"
+
+
+def studenti(sito, v, nome):
+    f = v["foglio"]
+    return [(f"{sito}?v={f}", "verifica"),
+            (sito + "prepara.html?p=" + v["preparazione"] if v.get("preparazione") else "", "preparazione"),
+            (f"{sito}foglio.html?t={quote(nome + ' · ' + v.get('classe', ''))}", "foglio da stampare")]
+
+
+def classroom(sito, v, nome):
+    """i due «pulsanti»: la pagina classroom.html prepara il testo da copiare in Google Classroom"""
+    par = {"t": nome, "c": v.get("classe", ""), "p": v.get("preparazione", ""), "data": v.get("data_verifica", ""),
+           "ora": v.get("ora_verifica", ""), "min": str(v.get("durata_min", 60)),
+           "livelli": "1" if v.get("livelli") else "", "aiuto": "1" if v.get("aiuto") else ""}
+    q = "&".join(f"{k}={quote(str(x))}" for k, x in par.items() if x)
+    return [(f"{sito}classroom.html?tipo=esercitazione&{q}" if v.get("preparazione") else "", "📋 esercitazione"),
+            (f"{sito}classroom.html?tipo=verifica&{q}", "📋 verifica")]
+
+
+def pagina_uda(C, sito):
+    """pagina wiki UDA: una scheda per ogni unità didattica (config «uda»)"""
+    R = ["# UDA", "", "Unità didattiche: lezione (artefatto), lavoro in laboratorio, verifica e preparazione. "
+         "Pagina generata da `strumenti/aggiorna_wiki.py` (sezione `uda` di `verifiche.config.json`): non modificarla a mano.", ""]
+    ver = C.get("verifiche", {})
+    for chiave, u in sorted(C.get("uda", {}).items(), key=lambda x: x[1].get("inizio", ""), reverse=True):
+        R += [f"## {u.get('titolo', chiave)} · {u.get('classe', '')}", ""]
+        if u.get("argomento"): R += [u["argomento"], ""]
+        piano = [x for x in [
+            f"{u['ore']} ore" if u.get("ore") else "", f"{u['ore_settimana']} ore a settimana" if u.get("ore_settimana") else "",
+            f"dal {u['inizio']}" if u.get("inizio") else "", f"checkpoint {u['checkpoint']}" if u.get("checkpoint") else "",
+            f"verifica {u['data_verifica']}" if u.get("data_verifica") else ""] if x]
+        if piano: R += ["- **Piano:** " + " · ".join(piano)]
+        R += [f"- **Lezione:** {voci([(u.get('artefatto'), 'artefatto (esercitazione guidata)')])}",
+              f"- **Processo:** {voci([(u.get('laboratorio'), 'registro del processo'), (u.get('carta'), 'cartella Classroom')])}"]
+        v = ver.get(u.get("verifica", ""))
+        if v:
+            nome = v.get("titolo", u["verifica"])
+            R += [f"- **Verifica:** {nome} · {voci([(f'{sito}docente.html?v={v['foglio']}', 'pannello')] + studenti(sito, v, nome))}",
+                  f"- **Classroom:** {voci(classroom(sito, v, nome))}"]
+        if u.get("note"): R += [f"- **Note:** {u['note']}"]
+        R += [""]
+    if len(R) <= 5: R += ["Nessuna UDA registrata."]
+    return "\n".join(R)
+
+
 def ordina_materia(m):
     return (m == "?", m)
 
@@ -54,10 +103,13 @@ def main():
         f"- Pagina studenti generica (trova da sola la verifica aperta): {sito}",
         f"- Pannello docente: {sito}docente.html",
         f"- Foglio da stampare per gli studenti (nome, codice, schema del contesto, appunti; si consegna): {sito}foglio.html — con il titolo: {sito}foglio.html?t=Titolo",
+        f"- Testi per Google Classroom: {sito}classroom.html",
         f"- Foglio \"Registro verifiche\": https://docs.google.com/spreadsheets/d/{C['registro_foglio']}/edit",
         f"- Cartella Drive \"Verifiche online\": https://drive.google.com/drive/folders/{C['drive_cartella_verifiche']}",
         "",
-        "Nella colonna **Preparazione** c'è l'esercitazione per gli studenti (stesso formato della verifica, contesto e domande diversi, con risposte e spiegazioni): il link si può dare alla classe.",
+        "Colonne: **Docente** (foglio correzioni, pannello) · **Studenti** (pagina della verifica, preparazione con simulazione, foglio da stampare) · "
+        "**Classroom** (testi pronti da copiare in Google Classroom) · **Lezione** (artefatto della lezione, lavoro in laboratorio, risposte su carta). "
+        "La pianificazione delle unità didattiche è nella pagina [[UDA|UDA]].",
         "",
     ]
     indice = []
@@ -67,31 +119,30 @@ def main():
         ancora = re.sub(r"[^a-z0-9 -]", "", titolo.lower()).replace(" ", "-")
         indice.append(f"- [{titolo}](#{ancora})")
         corpo += [f"## {titolo}", "",
-                  "| Data | Classe | Verifica | Foglio correzioni | Docente | Studenti | Preparazione | Foglio da stampare | Laboratorio | Risposte su carta |",
-                  "|---|---|---|---|---|---|---|---|---|---|"]
+                  "| Data | Classe | Verifica | Docente | Studenti | Classroom | Lezione |",
+                  "|---|---|---|---|---|---|---|"]
         elenco = sorted(gruppi[(materia, a)], key=lambda x: (x[1].get("creata", ""), x[0]), reverse=True)
         for cartella, v in elenco:
             f = v["foglio"]
             nome = (v.get("titolo") or cartella).replace("|", "/")
             corpo.append(
                 f"| {v.get('creata', '')} | {v.get('classe', '')} | {nome} "
-                f"| [foglio](https://docs.google.com/spreadsheets/d/{f}/edit) "
-                f"| [pannello]({sito}docente.html?v={f}) "
-                f"| [pagina]({sito}?v={f}) "
-                f"| {link(sito + 'prepara.html?p=' + v['preparazione'] if v.get('preparazione') else '', 'esercitati')} "
-                f"| [foglio]({sito}foglio.html?t={quote(nome + ' · ' + v.get('classe', ''))}) "
-                f"| {link(v.get('laboratorio'), 'foglio')} | {link(v.get('carta'), 'cartella')} |")
+                f"| {voci([(f'https://docs.google.com/spreadsheets/d/{f}/edit', 'foglio correzioni'), (f'{sito}docente.html?v={f}', 'pannello')])} "
+                f"| {voci(studenti(sito, v, nome))} "
+                f"| {voci(classroom(sito, v, nome))} "
+                f"| {voci([(v.get('lezione'), 'artefatto'), (v.get('laboratorio'), 'laboratorio'), (v.get('carta'), 'risposte su carta')])} |")
         corpo.append("")
 
     testo = "\n".join(righe + indice + [""] + corpo)
     os.makedirs(wiki, exist_ok=True)
     open(os.path.join(wiki, PAGINA), "w", encoding="utf-8").write(testo)
+    open(os.path.join(wiki, "UDA.md"), "w", encoding="utf-8").write(pagina_uda(C, sito))
     home = os.path.join(wiki, "Home.md")
     if not os.path.exists(home):
         open(home, "w", encoding="utf-8").write("# Verifiche online\n\n- [[Registro verifiche|Registro-verifiche]]\n")
     # la barra laterale si riscrive sempre: così segue il config (sito, foglio del registro)
     open(os.path.join(wiki, "_Sidebar.md"), "w", encoding="utf-8").write(
-        "**[[Registro verifiche|Registro-verifiche]]**\n\n"
+        "**[[Registro verifiche|Registro-verifiche]]**\n\n**[[UDA|UDA]]**\n\n"
         f"- [Foglio \"Registro verifiche\"](https://docs.google.com/spreadsheets/d/{C['registro_foglio']}/edit)\n"
         f"- [Cartella Drive \"Verifiche online\"](https://drive.google.com/drive/folders/{C['drive_cartella_verifiche']})\n"
         f"- [Pannello docente]({sito}docente.html)\n"

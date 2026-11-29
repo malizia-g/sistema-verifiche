@@ -43,10 +43,15 @@ pre.code select{font-size:13px; border:2px dashed var(--accent)} .file{font:600 
 .q label.ok{background:var(--okbg); outline:2px solid var(--ok)} .q label.ko{background:var(--badbg); outline:2px solid var(--bad)}
 textarea{width:100%; min-height:110px; font:15px/1.5 "Segoe UI"; padding:8px; border:1.5px solid var(--line); border-radius:10px}
 .note{color:var(--muted); font-size:14px} [hidden]{display:none!important}
+#bSim{font:700 14px "Segoe UI"; padding:6px 12px; border-radius:8px; border:0; background:var(--accent2); color:#fff; cursor:pointer}
+.timer{font:700 18px var(--mono); color:var(--accent2)}
+body.sim .azioni, body.sim .spieg, body.sim .modello, body.sim .esito{display:none!important}
+.risultato{border:2px solid var(--accent2); background:#fff7ec; border-radius:12px; padding:10px 14px; font-weight:600}
 </style>
 </head>
 <body>
-<div class="top"><div class="wrap"><b id="tTit">Preparazione alla verifica</b><span class="sp"></span><span class="punt" id="tPunt"></span>
+<div class="top"><div class="wrap"><b id="tTit">Preparazione alla verifica</b><span class="sp"></span><span class="timer" id="tTimer" hidden></span><span class="punt" id="tPunt"></span>
+  <button type="button" id="bSim">⏱ Simula la verifica</button>
   <button type="button" onclick="if(confirm('Ricominciare da capo? Le risposte scritte si cancellano.')){localStorage.removeItem(KEY);location.reload();}">Ricomincia</button></div></div>
 <main class="wrap" id="corpo"><p class="note">Caricamento…</p></main>
 <script>
@@ -144,6 +149,23 @@ var T={
      azioni(b,k,null,function(){ mod.hidden=false; },q.spiegazione); b.appendChild(mod); }); }
 };
 
+/* simulazione: tempo della verifica, soluzioni nascoste; alla fine si corregge tutto */
+var fineSim=0, tSim=null;
+function avviaSim(){ if(fineSim) return termina();
+  var min=Number((new URLSearchParams(location.search)).get("min"))||(D&&D.durata_min)||60;
+  document.querySelectorAll(".ok,.ko").forEach(function(x){ x.classList.remove("ok","ko"); }); fatti={}; punteggio();
+  var r=document.getElementById("risSim"); if(r) r.remove();
+  document.body.classList.add("sim"); fineSim=Date.now()+min*60000; $("bSim").textContent="Termina e correggi"; $("tTimer").hidden=false;
+  var tick=function(){ var s=Math.max(0,Math.round((fineSim-Date.now())/1000)); $("tTimer").textContent=Math.floor(s/60)+":"+String(s%60).padStart(2,"0"); if(!s) termina(); };
+  tick(); tSim=setInterval(tick,1000);
+  window.scrollTo(0,0); }
+function termina(){ clearInterval(tSim); fineSim=0; document.body.classList.remove("sim"); $("tTimer").hidden=true; $("bSim").textContent="⏱ Simula la verifica";
+  document.querySelectorAll(".azioni button.p").forEach(function(b){ b.click(); });
+  var g=0,t=0; for(var k in fatti){ g+=fatti[k][0]; t+=fatti[k][1]; }
+  var box=mk("div","risultato"); box.id="risSim"; box.textContent="Simulazione finita: "+g+" risposte giuste su "+t+" ("+(t?Math.round(g*100/t):0)+"%). Le caselle rosse sono sbagliate: guarda «Risposta esatta» e «Spiegazione». Le domande aperte confrontale con la risposta modello.";
+  $("corpo").insertBefore(box,$("corpo").firstChild); window.scrollTo(0,0); }
+$("bSim").onclick=avviaSim;
+
 fetch("prepara/"+encodeURIComponent(nomeP)+".json",{cache:"no-store"}).then(function(r){ if(!r.ok) throw 0; return r.json(); }).then(function(d){
   D=d; P=(d.scenari||[{}])[0]; document.title=d.titolo; $("tTit").textContent=d.titolo;
   var c=$("corpo"); c.innerHTML="";
@@ -151,6 +173,7 @@ fetch("prepara/"+encodeURIComponent(nomeP)+".json",{cache:"no-store"}).then(func
   if(d.contesto){ var cx=mk("section","card contesto"); cx.innerHTML="<h2 style='margin:0 0 6px;color:var(--accent)'>Il contesto</h2>"+sub(d.contesto,true); c.appendChild(cx); }
   d.esercizi.forEach(function(e,i){ var s=mk("section","es"), h=mk("div","es-h"); h.appendChild(mk("span","n","Es. "+(i+1))); h.appendChild(mk("h2",null,e.titolo)); s.appendChild(h);
     if(e.testo){ var t=mk("p"); t.innerHTML=sub(e.testo,true); s.appendChild(t); } T[e.tipo](s,e); c.appendChild(s); });
+  if((new URLSearchParams(location.search)).get("sim")==="1") avviaSim();
 }).catch(function(){ $("corpo").innerHTML="<p>Preparazione non trovata. Controlla il link.</p>"; });
 })();
 </script>

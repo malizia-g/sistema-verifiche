@@ -26,7 +26,28 @@
       "creata": "2026-11-29",
       "laboratorio": "https://docs.google.com/spreadsheets/d/1satG-F8mukQqfO_a91u-SKlnr74a9vYGGbmqmbEy0v4/edit",
       "carta": "https://drive.google.com/drive/folders/1aSLH5Ptzd5vhcwNJiozH4xUe_N0uDQSQ9O861kgtKuGQhO8ZxUHAEEio1GaCG7uevxjosia-",
-      "preparazione": "ripassone-5F"
+      "preparazione": "ripassone-5F",
+      "lezione": "https://claude.ai/artifact/Fxzio4gyRzWhM6QX3TEPvB",
+      "durata_min": 60,
+      "livelli": true,
+      "aiuto": true
+    }
+  },
+  "uda": {
+    "TPSI/ripassone-angular-git-5F": {
+      "titolo": "Ripassone Angular e Git",
+      "classe": "5F",
+      "materia": "TPSI",
+      "argomento": "Ripasso full-stack: Codespace con MySQL, API Flask, Angular (servizi, signal, routing, carrello), Git con branch backend/frontend, merge e tag. Contesto a scelta dello studente; quaderno con domande ● ◆ ★.",
+      "ore": 26,
+      "ore_settimana": 8,
+      "inizio": "2026-11-16",
+      "checkpoint": "S4 mercoledì 25/11",
+      "artefatto": "https://claude.ai/artifact/Fxzio4gyRzWhM6QX3TEPvB",
+      "laboratorio": "https://docs.google.com/spreadsheets/d/1satG-F8mukQqfO_a91u-SKlnr74a9vYGGbmqmbEy0v4/edit",
+      "carta": "https://drive.google.com/drive/folders/1aSLH5Ptzd5vhcwNJiozH4xUe_N0uDQSQ9O861kgtKuGQhO8ZxUHAEEio1GaCG7uevxjosia-",
+      "verifica": "TPSI/ripassone-fullstack-5F",
+      "note": "Voto di processo (registro del processo) + verifica scritta a livelli."
     }
   }
 }

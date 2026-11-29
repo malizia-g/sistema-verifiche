@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Testo per Google Classroom</title>
+<style>
+/* Genera il testo da incollare in Google Classroom. Uso (i link li crea la wiki):
+   classroom.html?tipo=esercitazione|verifica&t=Titolo&c=5F&p=<preparazione>&data=AAAA-MM-GG&ora=10:00&min=60&livelli=1&aiuto=1 */
+:root{ --bg:#f4f5f9; --card:#fff; --ink:#18203a; --muted:#5b6478; --line:#d9deea; --accent:#1a73e8 }
+*{box-sizing:border-box} body{margin:0; background:var(--bg); color:var(--ink); font:15px/1.5 "Segoe UI",system-ui,sans-serif}
+.wrap{max-width:900px; margin:0 auto; padding:16px; display:grid; gap:12px}
+.card{background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px 16px}
+h1{margin:0; font-size:22px} .tabs{display:flex; gap:8px} .tabs button{font:600 14px inherit; padding:7px 14px; border-radius:20px; border:1.5px solid var(--accent); background:#fff; color:var(--accent); cursor:pointer}
+.tabs button[aria-pressed="true"]{background:var(--accent); color:#fff}
+.campi{display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:8px 12px}
+label{display:grid; gap:2px; font-size:13px; color:var(--muted)} input{font:14px inherit; padding:6px 8px; border:1px solid var(--line); border-radius:7px; color:var(--ink)}
+.spunte{display:flex; gap:14px; flex-wrap:wrap; font-size:14px} .spunte label{display:flex; gap:6px; align-items:center; color:var(--ink)}
+textarea{width:100%; min-height:380px; font:14px/1.55 "Segoe UI",sans-serif; padding:10px; border:1px solid var(--line); border-radius:10px}
+.barra{display:flex; gap:10px; align-items:center} .barra button{font:700 15px inherit; padding:9px 18px; border-radius:8px; border:0; background:var(--accent); color:#fff; cursor:pointer}
+.note{color:var(--muted); font-size:13px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="card" style="display:grid; gap:10px">
+    <h1>Testo per Google Classroom</h1>
+    <div class="tabs" role="group" aria-label="Tipo di testo">
+      <button type="button" data-t="esercitazione">Esercitazione e simulazione</button>
+      <button type="button" data-t="verifica">Verifica</button>
+    </div>
+    <div class="campi">
+      <label>Titolo<input id="fT"></label><label>Classe<input id="fC"></label>
+      <label>Data della verifica<input id="fData" type="date"></label><label>Ora<input id="fOra" type="time"></label>
+      <label>Durata (minuti)<input id="fMin" type="number" min="10" step="5"></label>
+    </div>
+    <div class="spunte">
+      <label><input type="checkbox" id="fLiv"> verifica a livelli ● ◆ ★</label>
+      <label><input type="checkbox" id="fAiuto"> «Chiedi spiegazione»</label>
+      <label><input type="checkbox" id="fQr" checked> codice con il QR</label>
+      <label><input type="checkbox" id="fFoglio" checked> foglio da consegnare</label>
+    </div>
+  </div>
+  <div class="card" style="display:grid; gap:8px">
+    <textarea id="testo" aria-label="Testo da incollare"></textarea>
+    <div class="barra"><button type="button" id="copia">Copia il testo</button><span class="note" id="esito">Puoi modificarlo qui prima di copiarlo. In Classroom: Stream › Annuncio, oppure Lavori del corso › Materiale.</span></div>
+  </div>
+</div>
+<script>
+(function(){
+var q=new URLSearchParams(location.search), $=function(i){return document.getElementById(i);};
+var SITO=location.href.replace(/classroom\.html.*$/,""), P=q.get("p")||"", tipo=q.get("tipo")==="verifica"?"verifica":"esercitazione";
+$("fT").value=q.get("t")||""; $("fC").value=q.get("c")||""; $("fData").value=q.get("data")||""; $("fOra").value=q.get("ora")||"";
+$("fMin").value=q.get("min")||"60"; $("fLiv").checked=q.get("livelli")==="1"; $("fAiuto").checked=q.get("aiuto")==="1";
+function quando(){ var d=$("fData").value; if(!d) return "[data da decidere]";
+  var s=new Date(d+"T12:00").toLocaleDateString("it-IT",{weekday:"long",day:"numeric",month:"long"}); return s+($("fOra").value?" alle "+$("fOra").value:""); }
+function testo(){
+  var T=$("fT").value||"[titolo]", C=$("fC").value, M=$("fMin").value||"60", R=[];
+  var prep=P?SITO+"prepara.html?p="+encodeURIComponent(P):"[link della preparazione]";
+  var foglio=SITO+"foglio.html?t="+encodeURIComponent(T+(C?" · "+C:""));
+  if(tipo==="esercitazione"){
+    R.push("📚 Preparazione alla verifica: "+T);
+    R.push("");
+    R.push("La verifica sarà "+quando()+" ("+M+" minuti). Per prepararvi trovate un'esercitazione online, con gli stessi tipi di esercizio della verifica ma con un contesto e domande diversi:");
+    R.push(prep);
+    R.push("");
+    R.push("Come usarla");
+    R.push("1. Leggete il contesto in alto e disegnatene lo schema su un foglio: è quello che farete anche in verifica.");
+    R.push("2. Rispondete, poi premete «Controlla». Se sbagliate, provate a capire perché prima di guardare «Risposta esatta» e «Spiegazione».");
+    R.push("3. Simulazione: quando vi sentite pronti premete «⏱ Simula la verifica». Parte il tempo ("+M+" minuti), le soluzioni restano nascoste e alla fine vedete il punteggio.");
+    R.push("");
+    R.push("Le risposte restano solo sul vostro browser: non vengono inviate e non danno voto. Potete rifarla quante volte volete («Ricomincia»).");
+    if($("fLiv").checked) R.push("La verifica è a livelli: ● base (fino al 7), ◆ intermedie (fino all'8), ★ avanzate (fino al 10).");
+    R.push("");
+    R.push("Dubbi? Scriveteli e portateli a lezione, oppure chiedete a un compagno o all'AI: ma le risposte le scrivete voi.");
+  } else {
+    R.push("📝 Verifica: "+T+(C?" ("+C+")":""));
+    R.push("");
+    R.push("Quando: "+quando()+" · durata "+M+" minuti, al computer.");
+    R.push("Pagina della verifica: "+SITO);
+    R.push("");
+    R.push("Come si svolge");
+    if($("fQr").checked) R.push("• Il codice di accesso lo ritirate inquadrando il QR con il telefono: lo scrivete sul foglio della verifica e consegnate il telefono al professore.");
+    else R.push("• Il codice di accesso è sul bigliettino che vi do in classe.");
+    if($("fFoglio").checked) R.push("• Sul foglio che vi do scrivete nome, classe e codice e disegnate lo schema del contesto della verifica (pezzi, porte, tabelle, API, frecce). Il retro è per gli appunti. Il foglio si consegna.");
+    R.push("• La verifica si apre a schermo intero: non uscite e non cambiate finestra (le uscite vengono registrate). Copia e incolla sono disattivati.");
+    R.push("• Le risposte si salvano da sole; allo scadere del tempo la verifica si consegna automaticamente.");
+    if($("fLiv").checked) R.push("• Livelli: ● base 21 punti (fino al 7), ◆ intermedie 3 punti (fino all'8), ★ avanzate 6 punti (fino al 10). Voto = punti ÷ 3.");
+    if($("fAiuto").checked) R.push("• Sulle domande ◆ e ★ potete premere «Chiedi spiegazione»: la domanda diventa più facile ma vale meno, e il professore lo vede.");
+    R.push("");
+    R.push("Portate: una penna. Il telefono si consegna.");
+    if(P){ R.push(""); R.push("Per prepararvi: "+prep+" (con la simulazione a tempo)."); }
+  }
+  $("testo").value=R.join("\n");
+}
+document.querySelectorAll(".tabs button").forEach(function(b){ b.setAttribute("aria-pressed",b.dataset.t===tipo); b.onclick=function(){ tipo=b.dataset.t;
+  document.querySelectorAll(".tabs button").forEach(function(x){ x.setAttribute("aria-pressed",x===b); }); testo(); }; });
+["fT","fC","fData","fOra","fMin","fLiv","fAiuto","fQr","fFoglio"].forEach(function(i){ $(i).addEventListener("input",testo); $(i).addEventListener("change",testo); });
+$("copia").onclick=function(){ var t=$("testo"); t.select();
+  (navigator.clipboard?navigator.clipboard.writeText(t.value):Promise.reject()).then(function(){ $("esito").textContent="Copiato! Incollalo in Classroom."; })
+    .catch(function(){ try{ document.execCommand("copy"); $("esito").textContent="Copiato! Incollalo in Classroom."; }catch(e){ $("esito").textContent="Seleziona il testo e premi Ctrl+C."; } }); };
+testo();
+})();
+</script>
+</body>
+</html>

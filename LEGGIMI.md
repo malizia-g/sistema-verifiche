@@ -141,6 +141,16 @@ Lo studente vede il pulsante **Chiedi spiegazione** con il costo. Il testo lo ma
 - **È pubblica: deve avere contesto e domande diversi dalla verifica vera** (stessi concetti, altra angolazione).
 - Nel config della verifica, `"preparazione": "<nome>"` mette il link nella wiki (colonna Preparazione).
 
+- **Simulazione:** il pulsante «⏱ Simula la verifica» (o `prepara.html?p=<nome>&sim=1`) fa partire il tempo (`durata_min` del JSON), nasconde soluzioni e spiegazioni e alla fine corregge tutto e mostra il punteggio.
+
+## Testi per Google Classroom
+
+`docs/classroom.html` prepara il testo da incollare in Classroom, in due versioni: **Esercitazione e simulazione** (link alla preparazione, come usarla, data della verifica) e **Verifica** (quando, durata, codice con il QR o bigliettino, foglio da consegnare, schermo intero, livelli, «Chiedi spiegazione»). Data, ora e durata si cambiano nella pagina; il testo si modifica prima di copiarlo. Nella wiki, colonna **Classroom**, ci sono i due link già compilati per ogni verifica. Nel config della verifica servono (facoltativi) `"data_verifica"` (AAAA-MM-GG), `"ora_verifica"`, `"durata_min"`, `"livelli": true`, `"aiuto": true`.
+
+## UDA e lezioni
+
+Nel config, la sezione `"uda"` descrive le unità didattiche (titolo, classe, argomento, ore, ore a settimana, inizio, checkpoint, data della verifica, `artefatto` della lezione, `laboratorio`, `carta`, `verifica` collegata). La wiki le mostra nella pagina **UDA**. Nella verifica, `"lezione"` (link all'artefatto) compare nella colonna **Lezione** del registro. Le crea la skill **crea-uda**.
+
 ## Foglio della verifica
 
 `docs/foglio.html` è il foglio da stampare fronte e retro (A4) per ogni studente: nome, classe, data, codice di accesso e un riquadro a quadretti per **lo schema del contesto della verifica**; il retro è per gli appunti. Il foglio si consegna con la verifica. Con `foglio.html?t=Titolo` il titolo compare in alto (si può anche scrivere nella pagina prima di stampare). Il link è nella wiki e nel pannello docente.
