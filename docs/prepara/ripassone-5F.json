@@ -1209,19 +1209,32 @@
   {
    "id": "p6",
    "tipo": "aperte",
-   "titolo": "Domande aperte",
+   "titolo": "Domande di teoria",
+   "testo": "Come nella verifica: spiega <b>con parole tue</b> cos'è e a cosa serve, con un esempio dal sito della gelateria. Poi confronta con la risposta modello.",
    "domande": [
     {
      "id": "d1",
-     "t": "Disegna (a parole o con frecce) il percorso della ricerca «ciocc», dal tasto premuto nella casella fino alla lista aggiornata. Per ogni freccia scrivi chi manda, chi riceve e cosa viaggia.",
-     "modello": "Browser (Angular legge la casella) → server front-end: <code>GET /api/gusti?cerca=ciocc</code> → (proxy) Flask → MySQL: <code>SELECT … LIKE %s</code> → Flask: righe → server front-end: <code>200 + JSON</code> → browser → Angular fa <code>set</code> sul signal e ridisegna.",
-     "spiegazione": "Controlla di avere: il browser che fa la richiesta, il proxy, il fatto che solo Flask parla con MySQL, JSON al ritorno, il ridisegno fatto da Angular nel browser."
+     "t": "Spiega con parole tue <b>cos'è una SPA</b> (single page application) e <b>a cosa serve il Router</b> di Angular. Cosa succede, nel sito di GelateriaGalvani, quando il cliente passa da <code>/</code> a <code>/gusto/7</code>?",
+     "modello": "Una SPA è un'app che il browser scarica <b>una volta sola</b> (index.html + JavaScript) e che poi cambia pagina da sola, senza ricaricare. Il Router guarda l'URL e decide quale componente mostrare (<code>/</code> → Lista, <code>/gusto/:id</code> → Dettaglio). Da <code>/</code> a <code>/gusto/7</code> con un <code>routerLink</code> non parte nessuna richiesta per la pagina: il Router cambia componente nel browser e Dettaglio chiede solo i dati a <code>/api/gusti/7</code>.",
+     "spiegazione": "Controlla di avere: <b>una sola pagina</b> scaricata all'inizio; il Router che sceglie il componente <b>nel browser</b>; la differenza tra cambiare pagina (nessuna richiesta) e chiedere i dati (richiesta a Flask)."
     },
     {
      "id": "d2",
-     "t": "Il cliente ricarica <code>/gusto/7</code> e il gusto non esiste. Spiega chi risponde a cosa (pagina e dati) e cosa vede il cliente.",
-     "modello": "La pagina: il server front-end manda <code>index.html</code> (le rotte Angular esistono solo nel browser). I dati: <code>GET /api/gusti/7</code> → Flask → MySQL nessuna riga → Flask <code>404</code> → nel browser parte <code>error</code> → il componente mostra «gusto non trovato».",
-     "spiegazione": "Il punto chiave è distinguere la <b>pagina</b> (server front-end, sempre index.html) dai <b>dati</b> (Flask, 404)."
+     "t": "Spiega con parole tue <b>cos'è il binding</b> in Angular e descrivi i <b>quattro tipi</b>, con un esempio per ognuno preso dalla lista dei gusti.",
+     "modello": "Il binding collega il codice TypeScript del componente al template HTML, così la pagina segue i dati e i dati seguono l'utente. Interpolazione <code>{{ g.nome }}</code> (dato → testo); property binding <code>[disabled]=\"!g.disponibile\"</code> (dato → proprietà di un elemento); event binding <code>(click)=\"aggiungi(g)\"</code> (evento → metodo); two-way <code>[(ngModel)]=\"testo\"</code> (in tutte e due le direzioni, es. la casella di ricerca).",
+     "spiegazione": "Per ogni tipo indica la <b>direzione</b> della freccia (dal componente al template, dal template al componente, o tutte e due) e la sintassi: <code>{{ }}</code>, <code>[ ]</code>, <code>( )</code>, <code>[( )]</code>."
+    },
+    {
+     "id": "d3",
+     "t": "Spiega con parole tue <b>cos'è un container</b> e <b>a cosa serve <code>docker-compose.yml</code></b> nel Codespace del progetto. Perché i container sono due (<code>app</code> e <code>db</code>) e perché i dati di MySQL non si perdono?",
+     "modello": "Un container è un ambiente isolato e già configurato (sistema, programmi, versioni) che parte uguale su ogni computer. <code>docker-compose.yml</code> descrive quali container avviare e come collegarli: <code>app</code> (Python, Node, Angular: dove lavori) e <code>db</code> (il server MySQL). Sono separati perché fanno lavori diversi e si possono aggiornare o riavviare da soli. I dati di MySQL stanno in un <b>volume</b> (<code>mysql-data</code>), che sopravvive allo spegnimento del container.",
+     "spiegazione": "Pensa al container come a un <b>computer pronto in una scatola</b>. Cosa c'è nella scatola <code>app</code> e cosa nella scatola <code>db</code>? E dove stanno i dati quando la scatola si spegne?"
+    },
+    {
+     "id": "d4",
+     "t": "Spiega con parole tue <b>cos'è la SQL injection</b> e <b>come si evita</b> in Flask. Fai un esempio con la ricerca dei gusti (<code>?cerca=…</code>).",
+     "modello": "È un attacco in cui il testo scritto dall'utente finisce <b>dentro</b> la query e ne cambia il significato. Esempio: con <code>\"… WHERE nome LIKE '%\" + q + \"%'\"</code> e <code>q = \"' OR '1'='1\"</code> la ricerca restituisce tutto (o peggio). Si evita con le query parametrizzate: <code>cur.execute(\"… WHERE nome LIKE %s\", (\"%\" + q + \"%\",))</code>: query e valori viaggiano separati e il valore resta solo un dato.",
+     "spiegazione": "Distingui il <b>testo della query</b>, scritto da te, dal <b>valore</b>, scritto dal cliente. Cosa succede se il cliente scrive un apice <code>'</code> e poi del codice SQL? Come si tengono separati?"
     }
    ]
   }
