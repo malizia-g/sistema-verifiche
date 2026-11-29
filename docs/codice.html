@@ -55,7 +55,7 @@ function mostra(j){ $("vScegli").hidden=true; $("vCodice").hidden=false; $("perC
 
 if(!API||!V||!K){ $("err").textContent="QR non valido: inquadra quello sullo schermo del professore."; return; }
 if(!DISP){ $("err").textContent="Il browser non permette di riconoscere il telefono: esci dalla navigazione in incognito e riprova."; return; }
-try{ var gia=JSON.parse(localStorage.getItem("ver-ritirato-"+V)||"null"); if(gia){ mostra(gia); return; } }catch(e){}
+try{ var gia=JSON.parse(localStorage.getItem("ver-ritirato-"+V)||"null"); if(gia && !/^prova docente/i.test(gia.nome)){ mostra(gia); return; } }catch(e){}
 chiama("nomi").then(function(j){
   if(j.titolo) $("tit").textContent=j.titolo;
   var s=$("nome"), o0=document.createElement("option"); o0.value=""; o0.textContent="— scegli —"; s.appendChild(o0);

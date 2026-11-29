@@ -162,8 +162,10 @@ const AZIONI = {
   /* ritiro del codice con il telefono: QR mostrato dal pannello docente */
   nomi: function (d) {
     const ss = ritiroAperto(d);
-    return { titolo: domandeDi(ss, d.v).titolo || "", nomi: tutte(ss, "codici").map(function (c) { return c.nome; })
-      .filter(function (n) { return !/^prova docente/i.test(n); }).sort(function (a, b) { return a.localeCompare(b); }) };
+    const tutti = tutte(ss, "codici").map(function (c) { return c.nome; });
+    return { titolo: domandeDi(ss, d.v).titolo || "",   // Prova Docente in fondo, per il test del docente
+      nomi: tutti.filter(function (n) { return !prova(n); }).sort(function (a, b) { return a.localeCompare(b); })
+        .concat(tutti.filter(prova)) };
   },
 
   ritira: function (d) {
@@ -174,7 +176,11 @@ const AZIONI = {
     return conBlocco(function () {
       const sh = creaScheda(ss, "ritiri", SCHEDA_RITIRI);
       sh.getRange("A:A").setNumberFormat("@");
-      const rit = righe(sh), mio = rit.filter(function (r) { return String(r.dispositivo) === disp; })[0];
+      if (prova(nome)) {   // il codice di test si può ritirare sempre, da qualsiasi telefono, e non occupa il telefono
+        aggiungiEvento(ss, st.codice, "codice-ritirato", "", "test docente · " + breveBrowser(d.ua || ""), disp);
+        return { codice: st.codice, nome: nome };
+      }
+      const rit = righe(sh).filter(function (r) { return !prova(r.nome); }), mio = rit.filter(function (r) { return String(r.dispositivo) === disp; })[0];
       if (mio && String(mio.codice) !== st.codice) {
         aggiungiEvento(ss, st.codice, "ritiro-rifiutato", "", "telefono già usato per " + mio.nome, disp);
         return errore(403, "Con questo telefono hai già ritirato il codice di " + mio.nome + ". Chiama il professore.");
@@ -376,6 +382,8 @@ function numero(s) {
   const b = Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, s);
   return (((b[0] & 255) << 16) | ((b[1] & 255) << 8) | (b[2] & 255)) >>> 0;
 }
+
+function prova(nome) { return /^prova docente/i.test(String(nome).trim()); }
 
 function ritiroAperto(d) {
   if (!d.v || !registrata(d.v)) throw new Error("QR non valido: chiedi al professore di mostrarlo di nuovo.");

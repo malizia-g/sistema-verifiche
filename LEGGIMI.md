@@ -129,6 +129,7 @@ Lo studente vede il pulsante **Chiedi spiegazione** con il costo. Il testo lo ma
 Nel pannello docente, **Codici con il QR…** apre il ritiro e mostra un QR a tutto schermo. Lo studente lo inquadra con il telefono (pagina `docs/codice.html`), sceglie il nome e riceve il codice. Poi lo scrive sul computer e consegna il telefono.
 
 - Ogni nome si ritira una volta sola, e ogni telefono può ritirare un solo codice. I tentativi rifiutati finiscono negli eventi (`ritiro-rifiutato`).
+- **Prova Docente** è sempre in fondo all'elenco, per il test del docente: si ritira quante volte si vuole, da qualsiasi telefono, e non occupa il telefono.
 - Nel pannello, la colonna «Codice ritirato» mostra l'ora del ritiro.
 - Ogni volta che il ritiro viene riaperto il QR cambia; **Chiudi il ritiro** lo disattiva. I ritiri stanno nella scheda `ritiri` del foglio della verifica.
 - I bigliettini di carta funzionano sempre, anche insieme al QR. Solo online: in laboratorio non c'è.
