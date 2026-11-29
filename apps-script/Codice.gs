@@ -357,7 +357,7 @@ function domandeDi(ss, v) {
   if (!sh || sh.getLastRow() < 2) throw new Error("Il foglio della verifica non ha la scheda domande.");
   const testo = sh.getRange(2, 1, sh.getLastRow() - 1, 1).getValues().map(function (r) { return String(r[0]); }).join("");
   const D = JSON.parse(testo);
-  if (testo.length < 95000) cache.put(k, testo, 600);
+  if (testo.length < 95000) cache.put(k, testo, 60);   // 1 minuto: le correzioni al foglio si vedono quasi subito
   return D;
 }
 function durata(ss) { return Number(impostazione(ss, "durata_min") || domandeDi(ss, ss.getId()).durata_min || 60); }

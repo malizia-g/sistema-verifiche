@@ -117,6 +117,7 @@ Per ognuna dà il foglio Google (risposte e correzione), il pannello docente e l
 - `"contesto"` in `domande.json`: HTML con i `%parametri%` dello scenario, mostrato in alto nella verifica (il sistema su cui sono costruite le domande).
 - Tipo di esercizio `messaggi`: un diagramma di sequenza. `partecipanti` = colonne (`id`, `t`, `sub`); `strisce` = messaggi (`id`, `da`, `a`, `t`); `passaggi` = scene (`id`, `titolo`, `punti`). Lo studente aggiunge e ordina i messaggi e vede le frecce disegnate. La chiave è come per `sequenze`.
 - In chiave, per `sequenze` e `messaggi`, ogni passaggio può avere `"penalita_extra"`: punti tolti per ogni striscia sbagliata in più (senza scendere sotto 0). Senza questo campo le strisce in più non costano niente.
+- **Al massimo 6 opzioni per menu.** In `sequenze` e `messaggi` un passaggio può avere `"righe": [[id, …], …]`: una riga per ogni comando/messaggio, ognuna con le sue opzioni (la giusta + distrattori, massimo 6). In chiave il passaggio ha `"righe": [id giusto (o lista di id accettati), …]`; ogni riga giusta vale punti ÷ righe. Nei `messaggi` la casella sta sulla freccia, che si disegna appena lo studente sceglie. Nei `riquadri`, `"scelte": {"1": [id, …], …}` limita le opzioni di ogni riquadro.
 - Negli stati di `sequenze` il campo facoltativo `"fig"` mostra uno schema (SVG inline), per esempio il grafo dei commit.
 
 ## Livelli e «Chiedi spiegazione»

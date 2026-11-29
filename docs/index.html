@@ -84,6 +84,16 @@ textarea{width:100%; min-height:140px; font:15px/1.5 var(--body); padding:10px; 
 .msg .tit{font-weight:700; margin-bottom:4px}
 .seqd{overflow-x:auto; margin-top:8px; border-top:1px dashed var(--line); padding-top:6px}
 .seqd svg{display:block; min-width:560px; width:100%; height:auto}
+.righe{margin:6px 0; display:grid; gap:6px}
+.righe .rg{display:flex; gap:8px; align-items:center}
+.righe select{min-width:380px}
+.righe .rg b{font:700 14px var(--mono); color:var(--accent); min-width:22px}
+.slot{position:relative; width:760px; margin-top:8px}
+.slot .srow{position:relative; height:70px}
+.slot svg{position:absolute; left:0; top:0}
+.slot select{position:absolute; top:8px; left:50%; transform:translateX(-50%); width:660px; background:var(--card); border:2px dashed var(--accent)}
+.slot select.scelto{border-style:solid}
+.slot .num{position:absolute; left:2px; top:12px; font:700 13px var(--mono); color:var(--accent)}
 .conf{margin:6px 0; padding:8px 10px; border:1.5px solid var(--accent2); border-radius:8px; background:var(--soft); font-size:14px; display:flex; gap:8px; flex-wrap:wrap; align-items:center}
 ul.regole{margin:0; padding-left:20px; display:grid; gap:4px}
 [hidden]{display:none!important}
@@ -223,13 +233,16 @@ function costruisci(){
 function esercizio(e,n,r){
   var box=mk("section","es"); var hh=mk("div","es-h"); hh.appendChild(mk("span","n","Es. "+n)); hh.appendChild(mk("h2",null,e.titolo)); hh.appendChild(mk("span","pt",e.punti+" punti")); box.appendChild(hh);
   if(e.testo){ var t=mk("div","testo"); t.innerHTML=sub(e.testo,true); box.appendChild(t); }
-  if(COME[e.tipo]){ var c=mk("div","come"); c.innerHTML=COME[e.tipo]; box.appendChild(c); }
+  var aRighe=(e.passaggi||[]).some(function(p){return p.righe;}), come=COME[e.tipo+(aRighe?"_righe":"")]||COME[e.tipo];
+  if(come){ var c=mk("div","come"); c.innerHTML=come; box.appendChild(c); }
   var R=S.risposte[e.id]=S.risposte[e.id]||{};
   ({sequenze:sequenze,riquadri:riquadri,crocette:crocette,aperte:aperte,messaggi:messaggi})[e.tipo](box,e,R,r);
   return box;
 }
 /* come si risponde, per i tipi meno ovvi */
 var COME={
+ sequenze_righe:"<b>Come si risponde.</b> I riquadri con la lettera (A, B, C…) sono <b>stati</b>: come è fatto il progetto in quel momento. Tra due stati ci sono delle righe numerate: in ogni riga scegli <b>un</b> comando, nell'ordine in cui lo scriveresti nel terminale (la riga 1 è il primo comando). In ogni menu c'è un solo comando giusto.",
+ messaggi_righe:"<b>Come si risponde.</b> Ogni colonna è un <b>programma</b> (o il database). Ogni riga è <b>un messaggio</b>, in ordine di tempo: la riga 1 è il primo. Nel menu della riga scegli chi lo manda, a chi e cosa contiene: sotto compare la <b>freccia</b> da chi lo manda a chi lo riceve. In ogni menu c'è un solo messaggio giusto.",
  sequenze:"<b>Come si risponde.</b> I riquadri con la lettera (A, B, C…) sono <b>stati</b>: come è fatto il progetto in quel momento. Tra due stati c'è un menu: scegli i comandi che servono per passare dal primo al secondo, <b>uno alla volta e nell'ordine</b> in cui li scriveresti nel terminale. Con ↑ sposti un comando prima, con × lo togli. Alcuni comandi sono sbagliati apposta."+
    "<div class='mini'><span class='s'>stato A</span>→<span class='chip'>1. comando</span><span class='chip'>2. comando</span>→<span class='s'>stato B</span></div>",
  riquadri:"<b>Come si risponde.</b> Nel codice ogni <code>[ n ] scegli…</code> è un <b>buco</b>: apri il menu e scegli cosa va scritto lì. Leggi tutto il file prima di scegliere: le altre righe ti dicono cosa serve.",
@@ -248,6 +261,16 @@ function sequenze(box,e,R,r){
     box.appendChild(c);
     var pa=e.passaggi[i]; if(!pa) return;
     var p=mk("div","passo"); p.appendChild(mk("div","lab","Da "+pa.da+" a "+pa.a+" ("+pa.punti+(pa.punti==1?" punto":" punti")+")"));
+    if(pa.righe){   // un menu per ogni comando, con poche opzioni
+      var L=R[pa.id]=Array.isArray(R[pa.id])?R[pa.id]:[]; var rr=mk("div","righe");
+      pa.righe.forEach(function(ops,k){ var rg=mk("div","rg"); rg.appendChild(mk("b",null,(k+1)+"."));
+        var sl=mk("select"); sl.id="sel-"+e.id+"-"+pa.id+"-"+k; sl.setAttribute("aria-label","Da "+pa.da+" a "+pa.a+", comando "+(k+1));
+        var o0=mk("option",null,"scegli il comando "+(k+1)+"…"); o0.value=""; sl.appendChild(o0);
+        mescola(ops,r).forEach(function(id){ var o=mk("option",null,sub(byId[id]?byId[id].t:id)); o.value=id; sl.appendChild(o); });
+        sl.value=L[k]||""; sl.addEventListener("change",function(){ L[k]=sl.value; segna(e.id+"."+pa.id); });
+        rg.appendChild(sl); rr.appendChild(rg); });
+      p.appendChild(rr); box.appendChild(p); return;
+    }
     var chips=mk("div","chips"); p.appendChild(chips);
     var sel=mk("select"); sel.id="sel-"+e.id+"-"+pa.id; sel.setAttribute("aria-label","Aggiungi un passo da "+pa.da+" a "+pa.a);
     var o0=mk("option",null,"+ aggiungi una striscia…"); o0.value=""; sel.appendChild(o0);
@@ -273,6 +296,7 @@ function messaggi(box,e,R,r){
   var etich=function(s){ return nome(s.da)+" → "+nome(s.a)+": "+sub(s.t); };
   e.passaggi.forEach(function(pa){
     var m=mk("div","msg"); var t=mk("div","tit"); t.innerHTML=sub(pa.titolo||"",true)+" <span class='note'>("+pa.punti+(pa.punti==1?" punto":" punti")+")</span>"; m.appendChild(t);
+    if(pa.righe){ slotMessaggi(m,e,pa,R,r,byId,col,etich); box.appendChild(m); return; }
     var chips=mk("div","chips"); m.appendChild(chips);
     var sel=mk("select"); sel.id="sel-"+e.id+"-"+pa.id; sel.setAttribute("aria-label","Aggiungi un messaggio: "+(pa.titolo||"").replace(/<[^>]+>/g,""));
     var o0=mk("option",null,"+ aggiungi un messaggio…"); o0.value=""; sel.appendChild(o0);
@@ -309,16 +333,52 @@ function messaggi(box,e,R,r){
     draw();
   });
 }
+/* messaggi "a righe": una casella per ogni freccia, con poche opzioni; la freccia si disegna sotto la casella */
+function slotMessaggi(m,e,pa,R,r,byId,col,etich){
+  var Wt=760, X={}, ids=e.partecipanti.map(function(p){return p.id;});
+  ids.forEach(function(id,i){ X[id]=95+i*190; });
+  var L=R[pa.id]=Array.isArray(R[pa.id])?R[pa.id]:[];
+  var wrap=mk("div","seqd"), sl=mk("div","slot"); wrap.appendChild(sl); m.appendChild(wrap);
+  var mid="fr-"+e.id+"-"+pa.id;
+  var head=sv("svg",{width:Wt,height:56,viewBox:"0 0 "+Wt+" 56"}); head.style.position="static"; head.style.color="var(--accent)";
+  var df=sv("defs"), mk2=sv("marker",{id:mid,viewBox:"0 0 10 10",refX:"9",refY:"5",markerWidth:"7",markerHeight:"7",orient:"auto-start-reverse"});
+  mk2.appendChild(sv("path",{d:"M0,0 L10,5 L0,10 z",fill:"currentColor"})); df.appendChild(mk2); head.appendChild(df);
+  e.partecipanti.forEach(function(p){ var x=X[p.id];
+    head.appendChild(sv("rect",{x:x-80,y:4,width:160,height:42,rx:8,fill:"none",stroke:"currentColor","stroke-width":"1.5"}));
+    head.appendChild(sv("text",{x:x,y:22,"text-anchor":"middle","font-size":"13","font-weight":"700",fill:"currentColor"},sub(p.t)));
+    if(p.sub) head.appendChild(sv("text",{x:x,y:38,"text-anchor":"middle","font-size":"10.5",fill:"currentColor",opacity:".7"},sub(p.sub)));
+    head.appendChild(sv("line",{x1:x,y1:46,x2:x,y2:56,stroke:"currentColor","stroke-dasharray":"4 4",opacity:".5"})); });
+  sl.appendChild(head);
+  pa.righe.forEach(function(ops,k){
+    var row=mk("div","srow"), g=sv("svg",{width:Wt,height:70,viewBox:"0 0 "+Wt+" 70"}); g.style.color="var(--accent)"; row.appendChild(g);
+    row.appendChild(mk("span","num",(k+1)+"."));
+    var s=mk("select"); s.id="sel-"+e.id+"-"+pa.id+"-"+k; s.setAttribute("aria-label","Messaggio "+(k+1));
+    var o0=mk("option",null,"scegli il messaggio "+(k+1)+"…"); o0.value=""; s.appendChild(o0);
+    mescola(ops,r).forEach(function(id){ var o=mk("option",null,byId[id]?etich(byId[id]):id); o.value=id; s.appendChild(o); });
+    s.value=L[k]||""; row.appendChild(s);
+    function freccia(){ g.innerHTML="";
+      ids.forEach(function(id){ g.appendChild(sv("line",{x1:X[id],y1:0,x2:X[id],y2:70,stroke:"currentColor","stroke-dasharray":"4 4",opacity:".5"})); });
+      var m2=byId[s.value]; s.classList.toggle("scelto",!!m2);
+      if(!m2) return;
+      var x1=X[m2.da], x2=X[m2.a], y=56;
+      if(x1===x2) g.appendChild(sv("path",{d:"M"+x1+" "+(y-8)+" h46 v14 h-43",fill:"none",stroke:"currentColor","stroke-width":"2","marker-end":"url(#"+mid+")"}));
+      else g.appendChild(sv("line",{x1:x1,y1:y,x2:x2+(x2>x1?-3:3),y2:y,stroke:"currentColor","stroke-width":"2.2","marker-end":"url(#"+mid+")"}));
+    }
+    s.addEventListener("change",function(){ L[k]=s.value; freccia(); segna(e.id+"."+pa.id); });
+    freccia(); sl.appendChild(row);
+  });
+}
 /* Es. tipo "riquadri": codice con buchi da riempire scegliendo la striscia */
 function riquadri(box,e,R,r){
-  var pool=mescola(e.strisce,r);
+  var pool=mescola(e.strisce,r), byId={}; e.strisce.forEach(function(s){byId[s.id]=s;});
   e.file.forEach(function(f){
     box.appendChild(mk("div","file",sub(f.nome)+(f.nota?"  "+sub(f.nota):"")));
     var pre=mk("pre","code"); var parti=sub(f.codice).split(/\[\[(\w+)\]\]/);
     parti.forEach(function(x,i){ if(i%2===0){ pre.appendChild(document.createTextNode(x)); return; }
       var sel=mk("select"); sel.id="sel-"+e.id+"-"+x; sel.setAttribute("aria-label","Riquadro "+x);
       var o0=mk("option",null,"[ "+x+" ] scegli…"); o0.value=""; sel.appendChild(o0);
-      pool.forEach(function(s){ var o=mk("option",null,sub(s.t)); o.value=s.id; sel.appendChild(o); });
+      ((e.scelte&&e.scelte[x]) ? mescola(e.scelte[x].map(function(id){return byId[id];}).filter(Boolean),r) : pool)
+        .forEach(function(s){ var o=mk("option",null,sub(s.t)); o.value=s.id; sel.appendChild(o); });
       sel.value=R[x]||""; sel.addEventListener("change",function(){ R[x]=sel.value; segna(e.id+"."+x); });
       pre.appendChild(sel); });
     box.appendChild(pre);
@@ -384,7 +444,7 @@ function tick(){ if(S.consegnata) return; var s=Math.max(0,Math.floor(resta())),
 
 /* ---- consegna ---- */
 function mancanti(){ var n=0; D.esercizi.forEach(function(e){ var R=S.risposte[e.id]||{};
-  if(e.tipo==="sequenze"||e.tipo==="messaggi") e.passaggi.forEach(function(p){ if(!(R[p.id]||[]).length) n++; });
+  if(e.tipo==="sequenze"||e.tipo==="messaggi") e.passaggi.forEach(function(p){ if(p.righe) p.righe.forEach(function(x,k){ if(!(R[p.id]||[])[k]) n++; }); }), e.passaggi.filter(function(p){return !p.righe;}).forEach(function(p){ if(!(R[p.id]||[]).length) n++; });
   else if(e.tipo==="riquadri") e.file.forEach(function(f){ (f.codice.match(/\[\[(\w+)\]\]/g)||[]).forEach(function(x){ if(!R[x.slice(2,-2)]) n++; }); });
   else (S.versione.scelte[e.id]||[]).forEach(function(id){ if(!R[id]) n++; }); }); return n; }
 $("tConsegna").addEventListener("click",function(){ var n=mancanti(); $("cTesto").textContent= n ? "Hai ancora "+n+" risposte vuote." : "Hai risposto a tutto."; $("oConferma").hidden=false; });

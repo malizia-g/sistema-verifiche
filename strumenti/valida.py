@@ -65,6 +65,16 @@ def main():
             for p in pas:
                 if p["id"] not in kp: E(f"{dove}: passaggio {p['id']} senza soluzione"); continue
                 punti_pas += float(p.get("punti", 0))
+                if "righe" in p or "righe" in kp[p["id"]]:   # una casella per riga
+                    rd, rk = p.get("righe", []), kp[p["id"]].get("righe", [])
+                    if len(rd) != len(rk): E(f"{dove} {p['id']}: {len(rd)} righe nelle domande e {len(rk)} in chiave"); continue
+                    for i, (ops, g) in enumerate(zip(rd, rk)):
+                        if len(ops) > 6: E(f"{dove} {p['id']} riga {i+1}: {len(ops)} opzioni (massimo 6)")
+                        if len(ops) < 3: A(f"{dove} {p['id']} riga {i+1}: solo {len(ops)} opzioni")
+                        for x in ops:
+                            if x not in strisce: E(f"{dove} {p['id']} riga {i+1}: striscia {x} non esiste")
+                        if not any(x in ops for x in (g if isinstance(g, list) else [g])): E(f"{dove} {p['id']} riga {i+1}: la risposta giusta non è tra le opzioni")
+                    continue
                 for alt in kp[p["id"]].get("alternative", []):
                     for el in alt.get("seq", []):
                         for x in (el if isinstance(el, list) else [el]):
@@ -73,7 +83,7 @@ def main():
                     if x not in strisce: E(f"{dove} {p['id']}: striscia opzionale {x} non esiste")
             if abs(punti_pas - float(e.get("punti", 0))) > 1e-6: A(f"{dove}: punti dei passaggi ({punti_pas:g}) ≠ punti esercizio ({e.get('punti')})")
             usate = {x for p in kp.values() for a in p.get("alternative", []) for el in a.get("seq", []) for x in (el if isinstance(el, list) else [el])}
-            if len(strisce - usate) < 3: A(f"{dove}: meno di 3 strisce distrattore")
+            if not any("righe" in p for p in kp.values()) and len(strisce - usate) < 3: A(f"{dove}: meno di 3 strisce distrattore")
 
         elif e["tipo"] == "riquadri":
             buchi = [b for f in e.get("file", []) for b in re.findall(r"\[\[(\w+)\]\]", f.get("codice", ""))]
@@ -86,6 +96,11 @@ def main():
             for b in kr:
                 if b not in buchi: E(f"{dove}: in chiave c'è il riquadro {b} che nel codice non esiste")
             if len(strisce) < len(buchi) + 4: A(f"{dove}: pochi distrattori ({len(strisce) - len(buchi)})")
+            for b_, ops in (e.get("scelte") or {}).items():
+                if len(ops) > 6: E(f"{dove} riquadro {b_}: {len(ops)} opzioni (massimo 6)")
+                if any(x not in strisce for x in ops): E(f"{dove} riquadro {b_}: opzioni che non esistono")
+                if k.get("riquadri", {}).get(b_) not in ops: E(f"{dove} riquadro {b_}: la risposta giusta non è tra le opzioni")
+            if e.get("scelte") and set(e["scelte"]) != set(buchi): E(f"{dove}: «scelte» deve avere un elenco per ogni riquadro")
 
         elif e["tipo"] in ("crocette", "aperte"):
             for i, c in enumerate(e.get("coppie", [])):

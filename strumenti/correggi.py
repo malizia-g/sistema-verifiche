@@ -122,6 +122,18 @@ def main():
             if k["tipo"] in ("sequenze", "messaggi"):
                 s_es = 0
                 for pid, kp in k["passaggi"].items():
+                    if "righe" in kp:   # una casella per riga: ogni riga giusta vale punti / righe
+                        dati = list(r.get(pid) or []); n = len(kp["righe"]); pr = kp["punti"] / n; v = 0.0; sbagliate = []
+                        for i, giusta in enumerate(kp["righe"]):
+                            x = dati[i] if i < len(dati) else ""
+                            if corrisponde(x, giusta): v += pr
+                            else:
+                                sbagliate.append(f"{i+1}" + ("" if x else " vuota"))
+                                if x: d["errori"].add((eid, pid, i, x))
+                        v = round(v, 2); s_es += v; row[f"{eid} {pid}"] = v
+                        d["righe"].append((f"{eid} {pid}", v, kp["punti"], " · ".join(f"{i+1}. " + sub(testo_striscia[eid].get(x, x or "—"), P) for i, x in enumerate(dati)) or "—", ""))
+                        if sbagliate and any(dati): d["note"].append(f"{nome_es[eid]} {pid}: {fmt(v)}/{fmt(kp['punti'])}, righe sbagliate {', '.join(sbagliate)}")
+                        continue
                     v, extra = voto_passaggio(r.get(pid, []), kp); s_es += v; row[f"{eid} {pid}"] = v
                     d["righe"].append((f"{eid} {pid}", v, kp["punti"], " → ".join(sub(testo_striscia[eid].get(x, x), P) for x in r.get(pid, [])) or "—",
                                        "in più: " + ", ".join(sub(testo_striscia[eid].get(x, x), P) for x in extra) if extra else ""))
