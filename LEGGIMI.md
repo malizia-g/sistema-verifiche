@@ -83,6 +83,7 @@ La crea la skill **crea-verifica** di Claude, partendo dall'esercitazione fatta 
 
 1. Scrivi `verifiche/<MATERIA>/<id>/domande.json` e `chiave.json`, poi lancia `python strumenti/valida.py verifiche/<MATERIA>/<id>`.
 2. Prepara `studenti.csv` (`nome,classe`) e lancia `python strumenti/crea_codici.py verifiche/<MATERIA>/<id> verifiche/<MATERIA>/<id>/studenti.csv`.
+   `crea_codici.py` aggiunge sempre il codice di test **Prova Docente**, per provare la verifica prima di darla (non entra nella griglia).
 3. Crea un Google Sheet nuovo. Lancia `python strumenti/prepara_foglio.py verifiche/<MATERIA>/<id>` e scrivi ogni scheda dalla cella A1. Le schede sono: impostazioni, codici, domande, sessioni, risposte, eventi.
 4. Aggiungi una riga nel `registro` con l'ID del foglio. Lo script la vede entro 2 minuti.
 5. Aggiungi la verifica in `verifiche.config.json`, sotto `verifiche`:

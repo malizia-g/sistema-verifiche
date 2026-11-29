@@ -10,6 +10,8 @@ Se c'è la postazione, gli scenari (le "file") si alternano tra postazioni vicin
 Scrive nella cartella della verifica:
   codici.csv        (lo legge il server; NON consegnarlo agli studenti)
   bigliettini.html  (aprilo nel browser e stampalo, poi ritaglia)
+Aggiunge sempre in fondo il codice di prova "Prova Docente" (se in studenti.csv manca):
+serve per provare la verifica prima di darla; correggi.py lo lascia fuori dalla griglia.
 Rilanciarlo crea codici NUOVI: fallo prima della verifica, non durante.
 """
 import csv, html, json, os, re, secrets, sys
@@ -33,6 +35,9 @@ def main():
         stud = [r for r in csv.DictReader(f) if (r.get("nome") or "").strip()]
     if any((r.get("postazione") or "").strip() for r in stud):
         stud.sort(key=chiave_postazione)
+    if not any(r["nome"].strip().lower() == "prova docente" for r in stud):
+        classi = sorted({(r.get("classe") or "").strip() for r in stud} - {""})
+        stud.append({"nome": "Prova Docente", "classe": classi[0] if len(classi) == 1 else "", "postazione": ""})
     usati, righe = set(), []
     for i, r in enumerate(stud):
         c = codice()
