@@ -97,7 +97,7 @@ def main():
         tot, da_correggere = 0.0, False
         for eid, k in K.items():
             if not isinstance(k, dict) or "tipo" not in k: continue
-            r = R.get(eid, {})
+            r = R.get(eid, {}); n_note = len(d["note"])
             if k["tipo"] == "sequenze":
                 s_es = 0
                 for pid, kp in k["passaggi"].items():
@@ -130,6 +130,8 @@ def main():
                     row[f"{eid} d{i+1}"] = v
                     if v != "" and v < ppd: d["note"].append(f"{nome_es[eid]} d{i+1}: {fmt(v)}/{fmt(ppd)}")
             else: continue
+            if not any(str(x).strip() for x in r.values() if x not in ([], None)):   # esercizio lasciato vuoto: una nota sola
+                del d["note"][n_note:]; d["note"].append(f"{nome_es[eid]}: non svolto")
             row[eid] = round(s_es, 2); d["es"][eid] = s_es; tot += s_es
         ap = aperte_p.get(cod, {}); bonus, malus = numero(ap.get("bonus")), numero(ap.get("malus"))
         tot = min(30.0, max(0.0, tot + bonus - malus))
@@ -189,6 +191,7 @@ def main():
     griglia = [intest]
     for r in sorted(risultati, key=lambda r: r["nome"]):
         c = r["codice"]
+        if r["nome"].strip().lower().startswith("prova docente"): continue
         if c not in dett:
             griglia.append([r["nome"], r["classe"]] + [""] * (len(es_k) + 4) + [r["stato"]]); continue
         nota = r.get("note", "")
