@@ -9,7 +9,7 @@ Esce con codice 1 se trova ERRORI; gli AVVISI non bloccano.
 """
 import json, os, re, sys
 
-TIPI = {"sequenze", "riquadri", "crocette", "aperte"}
+TIPI = {"sequenze", "riquadri", "crocette", "aperte", "messaggi"}
 
 def main():
     if len(sys.argv) < 2: sys.exit(__doc__)
@@ -45,16 +45,22 @@ def main():
         if not k: E(f"{dove}: manca in chiave.json"); continue
         if k.get("tipo") != e["tipo"]: E(f"{dove}: tipo diverso in chiave.json")
 
-        if e["tipo"] in ("sequenze", "riquadri"):
+        if e["tipo"] in ("sequenze", "riquadri", "messaggi"):
             strisce = {s["id"] for s in e.get("strisce", [])}
             if len(strisce) != len(e.get("strisce", [])): E(f"{dove}: id di strisce ripetuti")
             for s in e.get("strisce", []): segnaposti(s.get("t"), f"{dove} striscia {s.get('id')}")
 
-        if e["tipo"] == "sequenze":
+        if e["tipo"] == "messaggi":
+            part = {p.get("id") for p in e.get("partecipanti", [])}
+            if len(part) < 2: E(f"{dove}: servono almeno 2 partecipanti")
+            for st in e.get("strisce", []):
+                if st.get("da") not in part or st.get("a") not in part: E(f"{dove} messaggio {st.get('id')}: mittente o destinatario sconosciuto")
+            for p in e.get("passaggi", []): segnaposti(p.get("titolo", ""), f"{dove} {p.get('id')}")
+        if e["tipo"] in ("sequenze", "messaggi"):
             pas = e.get("passaggi", [])
-            if len(e.get("stati", [])) != len(pas) + 1: E(f"{dove}: servono {len(pas)+1} stati per {len(pas)} passaggi")
+            if e["tipo"] == "sequenze" and len(e.get("stati", [])) != len(pas) + 1: E(f"{dove}: servono {len(pas)+1} stati per {len(pas)} passaggi")
             for st in e.get("stati", []):
-                for c in ("note", "git", "term"): segnaposti(st.get(c, ""), f"{dove} stato {st.get('l')}")
+                for c in ("note", "git", "term", "fig"): segnaposti(st.get(c, ""), f"{dove} stato {st.get('l')}")
             kp = k.get("passaggi", {}); punti_pas = 0
             for p in pas:
                 if p["id"] not in kp: E(f"{dove}: passaggio {p['id']} senza soluzione"); continue

@@ -60,7 +60,7 @@ pre.code select{font-size:13px; border:2px dashed var(--accent); max-width:100%}
 .q input[type=radio]{margin-top:5px; accent-color:var(--accent)}
 .btn-aiuto{margin:6px 0; font:600 13px var(--body); padding:6px 10px; border-radius:8px; border:1.5px dashed var(--accent); background:transparent; color:var(--accent); cursor:pointer}
 .aiuto{margin:8px 0; padding:8px 12px; border-left:4px solid var(--accent2); background:var(--soft); border-radius:0 8px 8px 0; font-size:14.5px}
-.aiuto b{display:block; font-size:12px; letter-spacing:.04em; text-transform:uppercase; color:var(--accent2)}
+.aiuto .h{display:block; font-weight:700; font-size:12px; letter-spacing:.04em; text-transform:uppercase; color:var(--accent2)}
 textarea{width:100%; min-height:140px; font:15px/1.5 var(--body); padding:10px; border:1.5px solid var(--line); border-radius:10px; resize:vertical}
 :not(pre)>code{background:var(--codebg); padding:1px 5px; border-radius:5px; font-size:.92em}
 .overlay{position:fixed; inset:0; background:rgba(10,14,30,.82); z-index:50; display:grid; place-items:center; padding:16px}
@@ -68,6 +68,23 @@ textarea{width:100%; min-height:140px; font:15px/1.5 var(--body); padding:10px; 
 .fine{display:grid; gap:10px; text-align:center}
 .fine .big{font:800 30px var(--head); color:var(--ok)}
 .note{font-size:14px; color:var(--muted)}
+.contesto{margin:14px 0 6px; border:2px solid var(--accent); border-radius:14px; padding:14px 18px; background:var(--card)}
+.contesto h2{font-size:20px; color:var(--accent); margin-bottom:6px}
+.contesto table{border-collapse:collapse; font-size:14px; margin:6px 0}
+.contesto td,.contesto th{border:1px solid var(--line); padding:3px 8px; text-align:left}
+.contesto th{background:var(--codebg); font-family:var(--mono); font-size:13px}
+.come{margin:6px 0 12px; padding:8px 12px; border:1.5px dashed var(--line); border-radius:10px; font-size:14px; background:var(--card)}
+.come b{color:var(--accent)}
+.come .mini{display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-top:6px; font:13px var(--mono)}
+.come .mini .s{border:1.5px solid var(--line); border-radius:8px; padding:2px 8px; background:var(--bg)}
+.come .mini .chip{padding:2px 8px}
+.fig{margin-top:6px; overflow-x:auto}
+.fig svg{display:block; max-width:100%; height:auto}
+.msg{margin:10px 0 18px; border:1.5px solid var(--line); border-radius:12px; padding:10px 12px; background:var(--card)}
+.msg .tit{font-weight:700; margin-bottom:4px}
+.seqd{overflow-x:auto; margin-top:8px; border-top:1px dashed var(--line); padding-top:6px}
+.seqd svg{display:block; min-width:560px; width:100%; height:auto}
+.conf{margin:6px 0; padding:8px 10px; border:1.5px solid var(--accent2); border-radius:8px; background:var(--soft); font-size:14px; display:flex; gap:8px; flex-wrap:wrap; align-items:center}
 ul.regole{margin:0; padding-left:20px; display:grid; gap:4px}
 [hidden]{display:none!important}
 </style>
@@ -92,7 +109,7 @@ ul.regole{margin:0; padding-left:20px; display:grid; gap:4px}
       <li>Copia e incolla sono disattivati.</li>
       <li>Le risposte si salvano da sole mentre lavori.</li>
       <li>Allo scadere del tempo la verifica viene consegnata automaticamente.</li>
-      <li>Il telefono deve restare spento e nello zaino.</li>
+      <li>Il telefono non si usa: va consegnato al professore.</li>
     </ul>
     <p class="note" id="rRientro" hidden>Sei rientrato: ho recuperato le risposte salvate.</p>
     <button class="btn primary" id="rInizia" type="button">Inizia la verifica</button>
@@ -199,16 +216,25 @@ function costruisci(){
   var corpo=$("corpo"); corpo.innerHTML="";
   var h=mk("h1",null,D.titolo||"Verifica"); h.style.cssText="margin:14px 0 4px;font-size:28px"; corpo.appendChild(h);
   if(D.istruzioni){ var p=mk("p","note"); p.innerHTML=sub(D.istruzioni,true); corpo.appendChild(p); }
+  if(D.contesto){ var cx=mk("section","contesto"); cx.appendChild(mk("h2",null,"Il contesto della verifica")); var cxx=mk("div"); cxx.innerHTML=sub(D.contesto,true); cx.appendChild(cxx); corpo.appendChild(cx); }
   ordine.forEach(function(id,i){ var e=D.esercizi.filter(function(x){return x.id===id;})[0]; corpo.appendChild(esercizio(e,i+1,r)); });
   var fondo=mk("div","card"); fondo.style.marginTop="24px"; fondo.innerHTML="<b>Hai finito?</b> Rileggi, poi premi <b>Consegna</b> in alto."; corpo.appendChild(fondo);
 }
 function esercizio(e,n,r){
   var box=mk("section","es"); var hh=mk("div","es-h"); hh.appendChild(mk("span","n","Es. "+n)); hh.appendChild(mk("h2",null,e.titolo)); hh.appendChild(mk("span","pt",e.punti+" punti")); box.appendChild(hh);
-  if(e.testo){ var t=mk("p","testo"); t.innerHTML=sub(e.testo,true); box.appendChild(t); }
+  if(e.testo){ var t=mk("div","testo"); t.innerHTML=sub(e.testo,true); box.appendChild(t); }
+  if(COME[e.tipo]){ var c=mk("div","come"); c.innerHTML=COME[e.tipo]; box.appendChild(c); }
   var R=S.risposte[e.id]=S.risposte[e.id]||{};
-  ({sequenze:sequenze,riquadri:riquadri,crocette:crocette,aperte:aperte})[e.tipo](box,e,R,r);
+  ({sequenze:sequenze,riquadri:riquadri,crocette:crocette,aperte:aperte,messaggi:messaggi})[e.tipo](box,e,R,r);
   return box;
 }
+/* come si risponde, per i tipi meno ovvi */
+var COME={
+ sequenze:"<b>Come si risponde.</b> I riquadri con la lettera (A, B, C…) sono <b>stati</b>: come è fatto il progetto in quel momento. Tra due stati c'è un menu: scegli i comandi che servono per passare dal primo al secondo, <b>uno alla volta e nell'ordine</b> in cui li scriveresti nel terminale. Con ↑ sposti un comando prima, con × lo togli. Alcuni comandi sono sbagliati apposta."+
+   "<div class='mini'><span class='s'>stato A</span>→<span class='chip'>1. comando</span><span class='chip'>2. comando</span>→<span class='s'>stato B</span></div>",
+ riquadri:"<b>Come si risponde.</b> Nel codice ogni <code>[ n ] scegli…</code> è un <b>buco</b>: apri il menu e scegli cosa va scritto lì. Leggi tutto il file prima di scegliere: le altre righe ti dicono cosa serve.",
+ messaggi:"<b>Come si risponde.</b> Ogni colonna è un <b>programma</b> (o il database). Ogni messaggio è una <b>freccia</b> da chi lo manda a chi lo riceve. Aggiungi i messaggi dal menu <b>nell'ordine in cui avvengono</b>: il disegno sotto si aggiorna e ti mostra le frecce. Con ↑ sposti un messaggio prima, con × lo togli. Alcuni messaggi sono impossibili: non usarli."
+};
 function segna(k){ var now=Math.round((Date.now()-S.t0)/1000), x=S.tempi[k]=S.tempi[k]||{p:now,n:0}; x.u=now; x.n++; salvaPresto(); }
 
 /* Es. tipo "sequenze": strisce da mettere in ordine tra due stati */
@@ -218,6 +244,7 @@ function sequenze(box,e,R,r){
     var c=mk("div","stato"); var head=mk("div"); head.appendChild(mk("b",null,st.l)); var nn=mk("span"); nn.innerHTML=sub(st.note||"",true); head.appendChild(nn); c.appendChild(head);
     if(st.git) c.appendChild(mk("span","git","git: "+sub(st.git)));
     if(st.term) c.appendChild(mk("span","term",sub(st.term)));
+    if(st.fig){ var fg=mk("div","fig"); fg.innerHTML=sub(st.fig,true); c.appendChild(fg); }
     box.appendChild(c);
     var pa=e.passaggi[i]; if(!pa) return;
     var p=mk("div","passo"); p.appendChild(mk("div","lab","Da "+pa.da+" a "+pa.a+" ("+pa.punti+(pa.punti==1?" punto":" punti")+")"));
@@ -232,6 +259,52 @@ function sequenze(box,e,R,r){
         var up=mk("button",null,"↑"); up.type="button"; up.title="Sposta prima"; up.disabled=k===0; up.addEventListener("click",function(){ var a=R[pa.id]; var x=a[k-1]; a[k-1]=a[k]; a[k]=x; draw(); segna(e.id+"."+pa.id); });
         var rm=mk("button",null,"×"); rm.type="button"; rm.title="Togli"; rm.addEventListener("click",function(){ R[pa.id].splice(k,1); draw(); segna(e.id+"."+pa.id); });
         ch.appendChild(up); ch.appendChild(rm); chips.appendChild(ch); }); }
+    sel.addEventListener("change",function(){ if(sel.value){ R[pa.id].push(sel.value); sel.value=""; draw(); segna(e.id+"."+pa.id); } });
+    draw();
+  });
+}
+/* Es. tipo "messaggi": diagramma di sequenza; lo studente sceglie e ordina i messaggi, il disegno si aggiorna */
+var SVGNS="http://www.w3.org/2000/svg";
+function sv(t,a,x){ var e=document.createElementNS(SVGNS,t); for(var k in a) e.setAttribute(k,a[k]); if(x!==undefined) e.textContent=x; return e; }
+function messaggi(box,e,R,r){
+  var pool=mescola(e.strisce,r), byId={}, col={}; e.strisce.forEach(function(s){byId[s.id]=s;});
+  var W=170, X0=95; e.partecipanti.forEach(function(p,i){ col[p.id]=X0+i*W; });
+  var nome=function(id){ var p=e.partecipanti.filter(function(x){return x.id===id;})[0]; return p?sub(p.t):id; };
+  var etich=function(s){ return nome(s.da)+" → "+nome(s.a)+": "+sub(s.t); };
+  e.passaggi.forEach(function(pa){
+    var m=mk("div","msg"); var t=mk("div","tit"); t.innerHTML=sub(pa.titolo||"",true)+" <span class='note'>("+pa.punti+(pa.punti==1?" punto":" punti")+")</span>"; m.appendChild(t);
+    var chips=mk("div","chips"); m.appendChild(chips);
+    var sel=mk("select"); sel.id="sel-"+e.id+"-"+pa.id; sel.setAttribute("aria-label","Aggiungi un messaggio: "+(pa.titolo||"").replace(/<[^>]+>/g,""));
+    var o0=mk("option",null,"+ aggiungi un messaggio…"); o0.value=""; sel.appendChild(o0);
+    pool.forEach(function(s){ var o=mk("option",null,etich(s)); o.value=s.id; sel.appendChild(o); });
+    m.appendChild(sel);
+    var dia=mk("div","seqd"); m.appendChild(dia); box.appendChild(m);
+    R[pa.id]=R[pa.id]||[];
+    function disegna(){
+      var L=R[pa.id], H=70+Math.max(1,L.length)*38+10, Wt=X0*2+W*(e.partecipanti.length-1);
+      var g=sv("svg",{viewBox:"0 0 "+Wt+" "+H,role:"img","aria-label":"Diagramma dei messaggi scelti"});
+      var df=sv("defs"), mk2=sv("marker",{id:"fr-"+e.id+"-"+pa.id,viewBox:"0 0 10 10",refX:"9",refY:"5",markerWidth:"7",markerHeight:"7",orient:"auto-start-reverse"});
+      mk2.appendChild(sv("path",{d:"M0,0 L10,5 L0,10 z",fill:"currentColor"})); df.appendChild(mk2); g.appendChild(df);
+      e.partecipanti.forEach(function(p){ var x=col[p.id];
+        g.appendChild(sv("rect",{x:x-75,y:4,width:150,height:40,rx:8,fill:"none",stroke:"currentColor","stroke-width":"1.5"}));
+        g.appendChild(sv("text",{x:x,y:22,"text-anchor":"middle","font-size":"13","font-weight":"700",fill:"currentColor"},sub(p.t)));
+        if(p.sub) g.appendChild(sv("text",{x:x,y:37,"text-anchor":"middle","font-size":"10.5",fill:"currentColor",opacity:".7"},sub(p.sub)));
+        g.appendChild(sv("line",{x1:x,y1:44,x2:x,y2:H-4,stroke:"currentColor","stroke-dasharray":"4 4",opacity:".5"})); });
+      if(!L.length) g.appendChild(sv("text",{x:Wt/2,y:80,"text-anchor":"middle","font-size":"13",fill:"currentColor",opacity:".6"},"(ancora nessun messaggio)"));
+      L.forEach(function(id,k){ var s=byId[id]; if(!s) return; var y=72+k*38, x1=col[s.da], x2=col[s.a];
+        if(x1===x2){ g.appendChild(sv("path",{d:"M"+x1+" "+(y-6)+" h40 v14 h-40",fill:"none",stroke:"currentColor","stroke-width":"1.6","marker-end":"url(#fr-"+e.id+"-"+pa.id+")"})); }
+        else g.appendChild(sv("line",{x1:x1,y1:y,x2:x2+(x2>x1?-3:3),y2:y,stroke:"currentColor","stroke-width":"1.8","marker-end":"url(#fr-"+e.id+"-"+pa.id+")"}));
+        g.appendChild(sv("text",{x:(x1===x2?x1+46:(x1+x2)/2),y:y-6,"text-anchor":(x1===x2?"start":"middle"),"font-size":"11.5",fill:"currentColor","class":"etq"},(k+1)+". "+sub(s.t))); });
+      dia.innerHTML=""; dia.style.color="var(--accent)"; dia.appendChild(g);
+      /* fondo bianco dietro le scritte, così le linee tratteggiate non le attraversano */
+      Array.prototype.forEach.call(g.querySelectorAll("text.etq"),function(t){ try{ var b=t.getBBox();
+        g.insertBefore(sv("rect",{x:b.x-3,y:b.y-1,width:b.width+6,height:b.height+2,rx:3,style:"fill:var(--card)"}),t); }catch(x){} });
+    }
+    function draw(){ chips.innerHTML=""; if(!R[pa.id].length) chips.appendChild(mk("span","vuoto","(nessun messaggio)"));
+      R[pa.id].forEach(function(id,k){ var ch=mk("span","chip"); ch.appendChild(mk("span",null,(k+1)+". "+(byId[id]?etich(byId[id]):id)));
+        var up=mk("button",null,"↑"); up.type="button"; up.title="Sposta prima"; up.disabled=k===0; up.addEventListener("click",function(){ var a=R[pa.id]; var x=a[k-1]; a[k-1]=a[k]; a[k]=x; draw(); segna(e.id+"."+pa.id); });
+        var rm=mk("button",null,"×"); rm.type="button"; rm.title="Togli"; rm.addEventListener("click",function(){ R[pa.id].splice(k,1); draw(); segna(e.id+"."+pa.id); });
+        ch.appendChild(up); ch.appendChild(rm); chips.appendChild(ch); }); disegna(); }
     sel.addEventListener("change",function(){ if(sel.value){ R[pa.id].push(sel.value); sel.value=""; draw(); segna(e.id+"."+pa.id); } });
     draw();
   });
@@ -278,16 +351,22 @@ function aperte(box,e,R,r){
 function aiuto(d,e,q,R,dopo){
   if(!q.aiuto) return;
   var A=R._aiuto=R._aiuto||{}, box=mk("div","aiuto"), costo=String(q.aiuto.costo||0).replace(".",",");
-  function mostra(a){ box.innerHTML=""; var b=mk("b",null,"Spiegazione"); box.appendChild(b); var x=mk("div"); x.innerHTML=sub(a.t||"",false); box.appendChild(x); if(dopo) dopo(a); }
+  function mostra(a){ box.innerHTML=""; box.appendChild(mk("div","h","Spiegazione")); var x=mk("div"); x.innerHTML=sub(a.t||"",false); box.appendChild(x); if(dopo) dopo(a); }
   if(A[q.id]){ mostra(A[q.id]); d.appendChild(box); return; }
   var bt=mk("button","btn-aiuto","💡 Chiedi spiegazione (questa domanda vale "+costo+" punti in meno)"); bt.type="button";
-  bt.addEventListener("click",function(){
-    if(!confirm("La domanda diventa più facile, ma vale "+costo+" punti in meno. Il professore lo vedrà. Vuoi la spiegazione?")) return;
-    bt.disabled=true;
-    api("/api/aiuto",{token:S.token,es:e.id,q:q.id}).then(function(a){ A[q.id]={t:a.t,togli:a.togli||[]}; bt.remove(); mostra(A[q.id]); d.appendChild(box); segna(e.id+"."+q.id); })
-      .catch(function(x){ bt.disabled=false; alertBox(x.message||"Spiegazione non disponibile."); });
+  /* conferma dentro la pagina (un popup farebbe perdere lo schermo intero e il focus) */
+  var cf=mk("div","conf"); cf.hidden=true;
+  cf.appendChild(mk("span",null,"La domanda diventa più facile ma vale "+costo+" punti in meno, e il professore lo vede. Confermi?"));
+  var si=mk("button","btn primary","Sì, mostra la spiegazione"); si.type="button"; var no=mk("button","btn","No, torno alla domanda"); no.type="button";
+  cf.appendChild(si); cf.appendChild(no);
+  bt.addEventListener("click",function(){ bt.hidden=true; cf.hidden=false; si.focus(); });
+  no.addEventListener("click",function(){ cf.hidden=true; bt.hidden=false; bt.focus(); });
+  si.addEventListener("click",function(){
+    si.disabled=true; no.disabled=true;
+    api("/api/aiuto",{token:S.token,es:e.id,q:q.id}).then(function(a){ A[q.id]={t:a.t,togli:a.togli||[]}; bt.remove(); cf.remove(); mostra(A[q.id]); d.appendChild(box); segna(e.id+"."+q.id); })
+      .catch(function(x){ si.disabled=false; no.disabled=false; alertBox(x.message||"Spiegazione non disponibile."); });
   });
-  d.appendChild(bt);
+  d.appendChild(bt); d.appendChild(cf);
 }
 
 /* ---- salvataggio ---- */
@@ -305,7 +384,7 @@ function tick(){ if(S.consegnata) return; var s=Math.max(0,Math.floor(resta())),
 
 /* ---- consegna ---- */
 function mancanti(){ var n=0; D.esercizi.forEach(function(e){ var R=S.risposte[e.id]||{};
-  if(e.tipo==="sequenze") e.passaggi.forEach(function(p){ if(!(R[p.id]||[]).length) n++; });
+  if(e.tipo==="sequenze"||e.tipo==="messaggi") e.passaggi.forEach(function(p){ if(!(R[p.id]||[]).length) n++; });
   else if(e.tipo==="riquadri") e.file.forEach(function(f){ (f.codice.match(/\[\[(\w+)\]\]/g)||[]).forEach(function(x){ if(!R[x.slice(2,-2)]) n++; }); });
   else (S.versione.scelte[e.id]||[]).forEach(function(id){ if(!R[id]) n++; }); }); return n; }
 $("tConsegna").addEventListener("click",function(){ var n=mancanti(); $("cTesto").textContent= n ? "Hai ancora "+n+" risposte vuote." : "Hai risposto a tutto."; $("oConferma").hidden=false; });

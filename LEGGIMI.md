@@ -112,6 +112,13 @@ Per ognuna dà il foglio Google (risposte e correzione), il pannello docente e l
    Si può dare anche il link con `?v=<ID-foglio>`.
 3. Alla fine premi **Chiudi gli accessi**, poi **Scarica raccolta.json**.
 
+## Contesto e tipo «messaggi»
+
+- `"contesto"` in `domande.json`: HTML con i `%parametri%` dello scenario, mostrato in alto nella verifica (il sistema su cui sono costruite le domande).
+- Tipo di esercizio `messaggi`: un diagramma di sequenza. `partecipanti` = colonne (`id`, `t`, `sub`); `strisce` = messaggi (`id`, `da`, `a`, `t`); `passaggi` = scene (`id`, `titolo`, `punti`). Lo studente aggiunge e ordina i messaggi e vede le frecce disegnate. La chiave è come per `sequenze`.
+- In chiave, per `sequenze` e `messaggi`, ogni passaggio può avere `"penalita_extra"`: punti tolti per ogni striscia sbagliata in più (senza scendere sotto 0). Senza questo campo le strisce in più non costano niente.
+- Negli stati di `sequenze` il campo facoltativo `"fig"` mostra uno schema (SVG inline), per esempio il grafo dei commit.
+
 ## Livelli e «Chiedi spiegazione»
 
 Nel `domande.json` ogni esercizio può avere `"livello": "base" | "medio" | "difficile"` (● ◆ ★). Di solito: ● 21 punti (fino al 7), ◆ 3 punti (fino all'8), ★ 6 punti (fino al 10). La griglia di correzione ha un subtotale per livello.
@@ -126,7 +133,7 @@ Lo studente vede il pulsante **Chiedi spiegazione** con il costo. Il testo lo ma
 
 ## Codici con il QR
 
-Nel pannello docente, **Codici con il QR…** apre il ritiro e mostra un QR a tutto schermo. Lo studente lo inquadra con il telefono (pagina `docs/codice.html`), sceglie il nome e riceve il codice. Poi lo scrive sul computer e consegna il telefono.
+Nel pannello docente, **Codici con il QR…** apre il ritiro e mostra un QR a tutto schermo. Lo studente lo inquadra con il telefono (pagina `docs/codice.html`), sceglie il nome e riceve il codice. Lo scrive **su un foglio**, **consegna il telefono** al docente ed entra dal computer con il codice del foglio.
 
 - Ogni nome si ritira una volta sola, e ogni telefono può ritirare un solo codice. I tentativi rifiutati finiscono negli eventi (`ritiro-rifiutato`).
 - **Prova Docente** è sempre in fondo all'elenco, per il test del docente: si ritira quante volte si vuole, da qualsiasi telefono, e non occupa il telefono.

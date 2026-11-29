@@ -49,6 +49,8 @@ def voto_passaggio(risp, k):
         if v >= best:
             ok = set(k.get("opzionali", [])) | {x for el in seq for x in (el if isinstance(el, list) else [el])}
             best, extra_best = v, [r for r in risp if r not in ok]
+    if k.get("penalita_extra") and extra_best:   # facoltativo: ogni striscia sbagliata in più toglie punti
+        best = max(0.0, mezzi(best - k["penalita_extra"] * len(extra_best)))
     return best, extra_best
 
 def numero(x):
@@ -65,7 +67,9 @@ def main():
     D = J(os.path.join(ver, "domande.json")); K = J(os.path.join(ver, "chiave.json"))
     with open(os.path.join(ver, "codici.csv"), encoding="utf-8-sig", newline="") as f: COD = {r["codice"]: r for r in csv.DictReader(f)}
     ES = {e["id"]: e for e in D["esercizi"]}
-    testo_striscia = {e["id"]: {s["id"]: s["t"] for s in e.get("strisce", [])} for e in D["esercizi"]}
+    def nome_part(e, i): return next((p["t"] for p in e.get("partecipanti", []) if p["id"] == i), i)
+    testo_striscia = {e["id"]: {s["id"]: (f"{nome_part(e, s['da'])}→{nome_part(e, s['a'])}: {s['t']}" if "da" in s else s["t"])
+                                for s in e.get("strisce", [])} for e in D["esercizi"]}
     domande_aperte = [q for e in D["esercizi"] if e["tipo"] == "aperte" for c in e["coppie"] for q in c]
     testo_q = {q["id"]: q["t"] for e in D["esercizi"] if e["tipo"] in ("crocette", "aperte") for c in e["coppie"] for q in c}
     nome_es = {e["id"]: f"Es.{i+1}" for i, e in enumerate(D["esercizi"])}
@@ -115,7 +119,7 @@ def main():
         for eid, k in K.items():
             if not isinstance(k, dict) or "tipo" not in k: continue
             r = R.get(eid, {}); n_note = len(d["note"])
-            if k["tipo"] == "sequenze":
+            if k["tipo"] in ("sequenze", "messaggi"):
                 s_es = 0
                 for pid, kp in k["passaggi"].items():
                     v, extra = voto_passaggio(r.get(pid, []), kp); s_es += v; row[f"{eid} {pid}"] = v
