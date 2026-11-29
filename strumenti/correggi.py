@@ -68,8 +68,12 @@ def main():
     with open(os.path.join(ver, "codici.csv"), encoding="utf-8-sig", newline="") as f: COD = {r["codice"]: r for r in csv.DictReader(f)}
     ES = {e["id"]: e for e in D["esercizi"]}
     def nome_part(e, i): return next((p["t"] for p in e.get("partecipanti", []) if p["id"] == i), i)
-    testo_striscia = {e["id"]: {s["id"]: (f"{nome_part(e, s['da'])}→{nome_part(e, s['a'])}: {s['t']}" if "da" in s else s["t"])
-                                for s in e.get("strisce", [])} for e in D["esercizi"]}
+    def freccia(e, s):   # come nella pagina: i pezzi da sinistra a destra, la freccia nel verso del messaggio
+        pos = {p["id"]: i for i, p in enumerate(e.get("partecipanti", []))}
+        if s["da"] == s["a"]: return f"{nome_part(e, s['da'])} (da solo): {s['t']}"
+        if pos.get(s["da"], 0) < pos.get(s["a"], 0): return f"{nome_part(e, s['da'])} → {nome_part(e, s['a'])}: {s['t']}"
+        return f"{nome_part(e, s['a'])} ← {nome_part(e, s['da'])}: {s['t']}"
+    testo_striscia = {e["id"]: {s["id"]: (freccia(e, s) if "da" in s else s["t"]) for s in e.get("strisce", [])} for e in D["esercizi"]}
     domande_aperte = [q for e in D["esercizi"] if e["tipo"] == "aperte" for c in e["coppie"] for q in c]
     testo_q = {q["id"]: q["t"] for e in D["esercizi"] if e["tipo"] in ("crocette", "aperte") for c in e["coppie"] for q in c}
     nome_es = {e["id"]: f"Es.{i+1}" for i, e in enumerate(D["esercizi"])}

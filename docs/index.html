@@ -293,7 +293,11 @@ function messaggi(box,e,R,r){
   var pool=mescola(e.strisce,r), byId={}, col={}; e.strisce.forEach(function(s){byId[s.id]=s;});
   var W=170, X0=95; e.partecipanti.forEach(function(p,i){ col[p.id]=X0+i*W; });
   var nome=function(id){ var p=e.partecipanti.filter(function(x){return x.id===id;})[0]; return p?sub(p.t):id; };
-  var etich=function(s){ return nome(s.da)+" → "+nome(s.a)+": "+sub(s.t); };
+  /* la freccia del menu va nello stesso verso di quella del disegno: i pezzi sono sempre scritti da sinistra a destra */
+  var pos={}; e.partecipanti.forEach(function(p,i){ pos[p.id]=i; });
+  var etich=function(s){
+    if(s.da===s.a) return nome(s.da)+" (da solo): "+sub(s.t);
+    return (pos[s.da]<pos[s.a] ? nome(s.da)+" → "+nome(s.a) : nome(s.a)+" ← "+nome(s.da))+": "+sub(s.t); };
   e.passaggi.forEach(function(pa){
     var m=mk("div","msg"); var t=mk("div","tit"); t.innerHTML=sub(pa.titolo||"",true)+" <span class='note'>("+pa.punti+(pa.punti==1?" punto":" punti")+")</span>"; m.appendChild(t);
     if(pa.righe){ slotMessaggi(m,e,pa,R,r,byId,col,etich); box.appendChild(m); return; }
