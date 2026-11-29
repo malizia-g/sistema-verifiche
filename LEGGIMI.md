@@ -132,6 +132,10 @@ Una domanda di crocette o aperte può avere un aiuto:
 
 Lo studente vede il pulsante **Chiedi spiegazione** con il costo. Il testo lo manda solo il server, quando lo studente lo chiede (prima non è nella pagina), e la richiesta resta negli eventi (`aiuto`, con `es.domanda`). Nelle crocette `togli` nasconde le opzioni sbagliate indicate. In correzione quella domanda vale al massimo i suoi punti meno il costo; la griglia ha la colonna «Spiegazioni chieste» e una nota per ogni domanda.
 
+## Foglio della verifica
+
+`docs/foglio.html` è il foglio da stampare fronte e retro (A4) per ogni studente: nome, classe, data, codice di accesso e un riquadro a quadretti per **lo schema del contesto della verifica**; il retro è per gli appunti. Il foglio si consegna con la verifica. Con `foglio.html?t=Titolo` il titolo compare in alto (si può anche scrivere nella pagina prima di stampare). Il link è nella wiki e nel pannello docente.
+
 ## Codici con il QR
 
 Nel pannello docente, **Codici con il QR…** apre il ritiro e mostra un QR a tutto schermo. Lo studente lo inquadra con il telefono (pagina `docs/codice.html`), sceglie il nome e riceve il codice. Lo scrive **su un foglio**, **consegna il telefono** al docente ed entra dal computer con il codice del foglio.

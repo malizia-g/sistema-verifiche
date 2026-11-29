@@ -13,6 +13,7 @@ Lo lancia da solo il workflow .github/workflows/wiki.yml a ogni modifica del con
 Riscrive Registro-verifiche.md e _Sidebar.md; crea Home.md solo se non esiste.
 """
 import json, os, re, sys
+from urllib.parse import quote
 from collections import defaultdict
 
 RADICE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -51,6 +52,7 @@ def main():
         "",
         f"- Pagina studenti generica (trova da sola la verifica aperta): {sito}",
         f"- Pannello docente: {sito}docente.html",
+        f"- Foglio da stampare per gli studenti (nome, codice, schema del contesto, appunti; si consegna): {sito}foglio.html — con il titolo: {sito}foglio.html?t=Titolo",
         f"- Foglio \"Registro verifiche\": https://docs.google.com/spreadsheets/d/{C['registro_foglio']}/edit",
         f"- Cartella Drive \"Verifiche online\": https://drive.google.com/drive/folders/{C['drive_cartella_verifiche']}",
         "",
@@ -62,8 +64,8 @@ def main():
         ancora = re.sub(r"[^a-z0-9 -]", "", titolo.lower()).replace(" ", "-")
         indice.append(f"- [{titolo}](#{ancora})")
         corpo += [f"## {titolo}", "",
-                  "| Data | Classe | Verifica | Foglio correzioni | Docente | Studenti | Laboratorio | Risposte su carta |",
-                  "|---|---|---|---|---|---|---|---|"]
+                  "| Data | Classe | Verifica | Foglio correzioni | Docente | Studenti | Foglio da stampare | Laboratorio | Risposte su carta |",
+                  "|---|---|---|---|---|---|---|---|---|"]
         elenco = sorted(gruppi[(materia, a)], key=lambda x: (x[1].get("creata", ""), x[0]), reverse=True)
         for cartella, v in elenco:
             f = v["foglio"]
@@ -73,6 +75,7 @@ def main():
                 f"| [foglio](https://docs.google.com/spreadsheets/d/{f}/edit) "
                 f"| [pannello]({sito}docente.html?v={f}) "
                 f"| [pagina]({sito}?v={f}) "
+                f"| [foglio]({sito}foglio.html?t={quote(nome + ' · ' + v.get('classe', ''))}) "
                 f"| {link(v.get('laboratorio'), 'foglio')} | {link(v.get('carta'), 'cartella')} |")
         corpo.append("")
 
@@ -88,6 +91,7 @@ def main():
         f"- [Foglio \"Registro verifiche\"](https://docs.google.com/spreadsheets/d/{C['registro_foglio']}/edit)\n"
         f"- [Cartella Drive \"Verifiche online\"](https://drive.google.com/drive/folders/{C['drive_cartella_verifiche']})\n"
         f"- [Pannello docente]({sito}docente.html)\n"
+        f"- [Foglio da stampare]({sito}foglio.html) (schema del contesto, codice, appunti)\n"
         f"- [Pagina studenti]({sito})\n")
     print(f"Scritto {PAGINA}: {sum(len(x) for x in gruppi.values())} verifiche in {len(gruppi)} gruppi")
 
