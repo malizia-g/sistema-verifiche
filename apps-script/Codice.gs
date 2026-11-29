@@ -3,7 +3,7 @@
  *
  * - Il foglio collegato contiene la scheda "registro" (una riga per verifica) e "impostazioni" (password docente).
  * - Ogni verifica è un Google Sheet separato, creato dalla skill crea-verifica, con le schede:
- *     impostazioni | codici | domande | sessioni | risposte | eventi
+ *     impostazioni | codici | domande | sessioni | risposte | eventi  (+ ritiri, creata al primo ritiro con il QR)
  * - Lo script apre SOLO i fogli elencati nel registro.
  * - Non contiene e non riceve mai la chiave di correzione: si corregge dopo, con strumenti/correggi.py.
  *
@@ -25,6 +25,7 @@ const SCHEDE_VERIFICA = {
   risposte:     ["codice", "t", "stato", "automatica", "fuori_tempo", "versione", "risposte", "tempi"],
   eventi:       ["t", "ora", "codice", "tipo", "durata", "dettaglio", "dispositivo"]
 };
+const SCHEDA_RITIRI = ["codice", "nome", "dispositivo", "ora", "browser"];
 
 /* ---------- da eseguire dall'editor ---------- */
 function prepara() {
@@ -141,6 +142,56 @@ const AZIONI = {
     });
   },
 
+  /* "Chiedi spiegazione": il testo semplificato lo manda solo il server, e la richiesta resta negli eventi (costa punti) */
+  aiuto: function (d) {
+    const S = sessione(d), st = leggi(S.ss, "codici", S.codice);
+    const P = personale(domandeDi(S.ss, S.v), S.codice, st && st.scenario, true);
+    const e = (P.esercizi || []).filter(function (x) { return x.id === d.es; })[0];
+    const q = e && (e.coppie || []).map(function (c) { return c[0]; }).filter(function (x) { return x.id === d.q; })[0];
+    if (!q || !q.aiuto) return errore(404, "Per questa domanda non c'è una spiegazione.");
+    return conBlocco(function () {
+      const s2 = leggi(S.ss, "sessioni", S.codice);
+      if (vero(s2.consegnata)) return errore(409, "Verifica già consegnata.");
+      aggiungiEvento(S.ss, S.codice, "aiuto", q.aiuto.costo || "", d.es + "." + d.q, d.dispositivo);
+      s2.eventi = Number(s2.eventi || 0) + 1;
+      scrivi(S.ss, "sessioni", s2);
+      return { t: q.aiuto.t || "", togli: q.aiuto.togli || [], costo: q.aiuto.costo || 0 };
+    });
+  },
+
+  /* ritiro del codice con il telefono: QR mostrato dal pannello docente */
+  nomi: function (d) {
+    const ss = ritiroAperto(d);
+    return { titolo: domandeDi(ss, d.v).titolo || "", nomi: tutte(ss, "codici").map(function (c) { return c.nome; })
+      .filter(function (n) { return !/^prova docente/i.test(n); }).sort(function (a, b) { return a.localeCompare(b); }) };
+  },
+
+  ritira: function (d) {
+    const ss = ritiroAperto(d), disp = String(d.dispositivo || ""), nome = String(d.nome || "");
+    if (!disp) return errore(400, "Telefono non riconosciuto: riapri il QR.");
+    const st = tutte(ss, "codici").filter(function (c) { return c.nome === nome; })[0];
+    if (!st) return errore(404, "Nome non trovato: chiama il professore.");
+    return conBlocco(function () {
+      const sh = creaScheda(ss, "ritiri", SCHEDA_RITIRI);
+      sh.getRange("A:A").setNumberFormat("@");
+      const rit = righe(sh), mio = rit.filter(function (r) { return String(r.dispositivo) === disp; })[0];
+      if (mio && String(mio.codice) !== st.codice) {
+        aggiungiEvento(ss, st.codice, "ritiro-rifiutato", "", "telefono già usato per " + mio.nome, disp);
+        return errore(403, "Con questo telefono hai già ritirato il codice di " + mio.nome + ". Chiama il professore.");
+      }
+      const gia = rit.filter(function (r) { return String(r.codice).toUpperCase() === st.codice; })[0];
+      if (gia && String(gia.dispositivo) !== disp) {
+        aggiungiEvento(ss, st.codice, "ritiro-rifiutato", "", "codice già ritirato da un altro telefono", disp);
+        return errore(403, "Il codice di " + nome + " è già stato ritirato da un altro telefono. Chiama il professore.");
+      }
+      if (!gia) {
+        scrivi(ss, "ritiri", { codice: st.codice, nome: nome, dispositivo: disp, ora: adesso(), browser: String(d.ua || "").slice(0, 200) });
+        aggiungiEvento(ss, st.codice, "codice-ritirato", "", breveBrowser(d.ua || ""), disp);
+      }
+      return { codice: st.codice, nome: nome };
+    });
+  },
+
   consegna: function (d) {
     const S = sessione(d);
     return conBlocco(function () {
@@ -180,6 +231,8 @@ const AZIONI = {
       sess[s.codice] = s;
       if (s.dispositivo) (perDisp[s.dispositivo] = perDisp[s.dispositivo] || []).push(s.codice);
     });
+    const rit = {};
+    if (ss.getSheetByName("ritiri")) righe(ss.getSheetByName("ritiri")).forEach(function (r) { rit[String(r.codice).toUpperCase()] = Number(r.ora); });
     const bat = CacheService.getScriptCache().getAll(codici.map(function (c) { return "bat-" + d.v + "-" + c.codice; }));
     const ora = adesso();
     const righe = codici.map(function (st) {
@@ -196,11 +249,13 @@ const AZIONI = {
         codice: st.codice, nome: st.nome, classe: st.classe, scenario: String(st.scenario || ""),
         ip: s.browser ? breveBrowser(s.browser) : "", postazione: st.postazione || "",
         stato: vero(s.consegnata) ? "consegnata" : (s.codice ? "in corso" : "non entrato"),
-        eventi: Number(s.eventi || 0), ultimo: s.ultimo_salvataggio || null, scadenza: s.scadenza || null, avvisi: avvisi
+        eventi: Number(s.eventi || 0), ultimo: s.ultimo_salvataggio || null, scadenza: s.scadenza || null, avvisi: avvisi,
+        ritirato: rit[st.codice] || null
       };
     });
     const D = domandeDi(ss, d.v);
-    return { titolo: D.titolo || "", ora: ora, aperta: aperta(ss), righe: righe };
+    return { titolo: D.titolo || "", ora: ora, aperta: aperta(ss), righe: righe,
+      ritiro: /^SI$/i.test(String(impostazione(ss, "ritiro"))) ? String(impostazione(ss, "ritiro_chiave")) : "" };
   },
 
   apri: function (d) {
@@ -209,6 +264,16 @@ const AZIONI = {
     impostazione(ss, "aperta", d.aperta ? "SI" : "NO");
     CacheService.getScriptCache().remove("aperte");
     return { ok: true };
+  },
+
+  /* apre o chiude il ritiro dei codici con il QR; ogni apertura cambia la chiave del QR */
+  qr: function (d) {
+    controllaPassword(d);
+    const ss = apriRegistrata(d.v);
+    let k = "";
+    if (d.aperto) { k = Utilities.getUuid().replace(/-/g, "").slice(0, 12); impostazione(ss, "ritiro_chiave", k); }
+    impostazione(ss, "ritiro", d.aperto ? "SI" : "NO");
+    return { ok: true, chiave: k };
   },
 
   sblocca: function (d) {
@@ -244,7 +309,8 @@ const AZIONI = {
       risposte: tutte(ss, "risposte").map(function (r) {
         r.versione = jsonDa(r.versione, {}); r.risposte = jsonDa(r.risposte, {}); r.tempi = jsonDa(r.tempi, {}); return r;
       }),
-      eventi: tutte(ss, "eventi").map(function (e) { delete e.ora; return e; })
+      eventi: tutte(ss, "eventi").map(function (e) { delete e.ora; return e; }),
+      ritiri: ss.getSheetByName("ritiri") ? righe(ss.getSheetByName("ritiri")) : []
     };
   }
 };
@@ -290,7 +356,7 @@ function domandeDi(ss, v) {
 }
 function durata(ss) { return Number(impostazione(ss, "durata_min") || domandeDi(ss, ss.getId()).durata_min || 60); }
 
-function personale(D, cod, scenario) {
+function personale(D, cod, scenario, completo) {
   const P = JSON.parse(JSON.stringify(D)), n = (D.scenari || []).length;
   if (n) {
     let i = Number(scenario);
@@ -300,12 +366,23 @@ function personale(D, cod, scenario) {
   }
   (P.esercizi || []).forEach(function (e) {
     if (e.coppie) e.coppie = e.coppie.map(function (c, k) { return [c[numero(cod + "|" + e.id + "|" + k) % c.length]]; });
+    if (!completo) (e.coppie || []).forEach(function (c) {   // allo studente arriva solo il costo dell'aiuto, non il testo
+      c.forEach(function (q) { if (q.aiuto) q.aiuto = { costo: q.aiuto.costo || 0 }; });
+    });
   });
   return P;
 }
 function numero(s) {
   const b = Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, s);
   return (((b[0] & 255) << 16) | ((b[1] & 255) << 8) | (b[2] & 255)) >>> 0;
+}
+
+function ritiroAperto(d) {
+  if (!d.v || !registrata(d.v)) throw new Error("QR non valido: chiedi al professore di mostrarlo di nuovo.");
+  const ss = apri(d.v);
+  if (!/^SI$/i.test(String(impostazione(ss, "ritiro"))) || String(d.k || "") !== String(impostazione(ss, "ritiro_chiave")))
+    throw new Error("Il ritiro dei codici è chiuso o il QR è vecchio: inquadra quello sullo schermo del professore.");
+  return ss;
 }
 
 function sessione(d) {

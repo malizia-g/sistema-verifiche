@@ -65,7 +65,7 @@ BATTITI = {}               # codice -> ultimo segnale dalla pagina
 
 def numero(s): return int(hashlib.md5(s.encode("utf-8")).hexdigest()[:6], 16)
 
-def personale(cod, scenario):
+def personale(cod, scenario, completo=False):
     """Solo la versione dello studente: il suo scenario e una domanda per ogni coppia A/B."""
     P = copy.deepcopy(DOMANDE); n = len(DOMANDE.get("scenari") or [])
     if n:
@@ -74,6 +74,10 @@ def personale(cod, scenario):
         P["scenari"] = [DOMANDE["scenari"][i]]; P["scenario_numero"] = i + 1
     for e in P.get("esercizi", []):
         if e.get("coppie"): e["coppie"] = [[c[numero(f"{cod}|{e['id']}|{k}") % len(c)]] for k, c in enumerate(e["coppie"])]
+        if not completo:   # allo studente arriva solo il costo dell'aiuto, non il testo
+            for c in e.get("coppie", []):
+                for q in c:
+                    if q.get("aiuto"): q["aiuto"] = {"costo": q["aiuto"].get("costo", 0)}
     return P
 
 # --- stato delle sessioni (persistito, così un riavvio del server non perde niente) ---
@@ -169,6 +173,23 @@ def evento():
         s["eventi"] = s.get("eventi", 0) + 1
         salva_stato()
     return jsonify(ok=True)
+
+@app.post("/api/aiuto")
+def aiuto():
+    """«Chiedi spiegazione»: manda il testo semplificato e registra la richiesta (la domanda vale meno)."""
+    cod, s, dati = sessione_da_token()
+    P = personale(cod, CODICI[cod].get("scenario"), completo=True)
+    e = next((x for x in P.get("esercizi", []) if x["id"] == dati.get("es")), None)
+    q = next((c[0] for c in (e or {}).get("coppie", []) if c[0]["id"] == dati.get("q")), None)
+    if not q or not q.get("aiuto"): return jsonify(errore="Per questa domanda non c'è una spiegazione."), 404
+    with LOCK:
+        if s.get("consegnata"): return jsonify(errore="Verifica già consegnata."), 409
+        a = q["aiuto"]
+        aggiungi_riga("eventi.jsonl", {"t": ora(), "codice": cod, "ip": ip_client(), "tipo": "aiuto",
+                                        "durata": a.get("costo", 0), "dettaglio": f"{e['id']}.{q['id']}"})
+        s["eventi"] = s.get("eventi", 0) + 1
+        salva_stato()
+    return jsonify(t=a.get("t", ""), togli=a.get("togli", []), costo=a.get("costo", 0))
 
 @app.post("/api/consegna")
 def consegna():

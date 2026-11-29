@@ -38,6 +38,7 @@ def main():
         if eid in ids_es: E(f"{dove}: id ripetuto")
         ids_es.add(eid)
         if e.get("tipo") not in TIPI: E(f"{dove}: tipo '{e.get('tipo')}' sconosciuto"); continue
+        if e.get("livello") not in (None, "base", "medio", "difficile"): E(f"{dove}: livello '{e.get('livello')}' sconosciuto (base, medio, difficile)")
         tot += float(e.get("punti", 0))
         segnaposti(e.get("testo", ""), dove)
         k = K.get(eid)
@@ -87,6 +88,12 @@ def main():
                     qid = q.get("id"); d2 = f"{dove} domanda {qid}"
                     if qid in ids_q: E(f"{d2}: id ripetuto")
                     ids_q.add(qid); segnaposti(q.get("t"), d2)
+                    a = q.get("aiuto")
+                    if a is not None:
+                        pq = q.get("punti") or e.get("punti_per_domanda") or k.get("punti_per_domanda") or 0
+                        if not a.get("t"): E(f"{d2}: aiuto senza testo")
+                        segnaposti(a.get("t"), d2 + " (aiuto)")
+                        if not (0 < float(a.get("costo", 0)) < float(pq or 1e9)): E(f"{d2}: il costo dell'aiuto deve essere tra 0 e i punti della domanda ({pq})")
                     if e["tipo"] == "crocette":
                         ops = q.get("opzioni", [])
                         if len(ops) < 3: E(f"{d2}: servono almeno 3 opzioni")
@@ -95,6 +102,10 @@ def main():
                         if any(re.fullmatch(r"[a-dA-D1-4]", x) for x in oid): E(f"{d2}: id opzioni troppo prevedibili (usa id opachi tipo o3f9a)")
                         for o in ops: segnaposti(o.get("t"), d2)
                         giusta = k.get("risposte", {}).get(qid)
+                        togli = (q.get("aiuto") or {}).get("togli", [])
+                        if giusta in togli: E(f"{d2}: l'aiuto toglie proprio la risposta giusta")
+                        if any(t not in oid for t in togli): E(f"{d2}: l'aiuto toglie opzioni che non esistono")
+                        if len(oid) - len(togli) < 2: E(f"{d2}: dopo l'aiuto devono restare almeno 2 opzioni")
                         if giusta is None: E(f"{d2}: manca la risposta in chiave")
                         elif giusta not in oid: E(f"{d2}: la risposta {giusta} non è tra le opzioni")
                         lun = [len(re.sub(r"<[^>]+>", "", o["t"])) for o in ops]

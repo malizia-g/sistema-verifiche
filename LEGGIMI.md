@@ -111,6 +111,27 @@ Per ognuna dà il foglio Google (risposte e correzione), il pannello docente e l
    Si può dare anche il link con `?v=<ID-foglio>`.
 3. Alla fine premi **Chiudi gli accessi**, poi **Scarica raccolta.json**.
 
+## Livelli e «Chiedi spiegazione»
+
+Nel `domande.json` ogni esercizio può avere `"livello": "base" | "medio" | "difficile"` (● ◆ ★). Di solito: ● 21 punti (fino al 7), ◆ 3 punti (fino all'8), ★ 6 punti (fino al 10). La griglia di correzione ha un subtotale per livello.
+
+Una domanda di crocette o aperte può avere un aiuto:
+
+```json
+"aiuto": {"t": "spiegazione che semplifica la domanda", "togli": ["<id opzione sbagliata>", "…"], "costo": 0.5}
+```
+
+Lo studente vede il pulsante **Chiedi spiegazione** con il costo. Il testo lo manda solo il server, quando lo studente lo chiede (prima non è nella pagina), e la richiesta resta negli eventi (`aiuto`, con `es.domanda`). Nelle crocette `togli` nasconde le opzioni sbagliate indicate. In correzione quella domanda vale al massimo i suoi punti meno il costo; la griglia ha la colonna «Spiegazioni chieste» e una nota per ogni domanda.
+
+## Codici con il QR
+
+Nel pannello docente, **Codici con il QR…** apre il ritiro e mostra un QR a tutto schermo. Lo studente lo inquadra con il telefono (pagina `docs/codice.html`), sceglie il nome e riceve il codice. Poi lo scrive sul computer e consegna il telefono.
+
+- Ogni nome si ritira una volta sola, e ogni telefono può ritirare un solo codice. I tentativi rifiutati finiscono negli eventi (`ritiro-rifiutato`).
+- Nel pannello, la colonna «Codice ritirato» mostra l'ora del ritiro.
+- Ogni volta che il ritiro viene riaperto il QR cambia; **Chiudi il ritiro** lo disattiva. I ritiri stanno nella scheda `ritiri` del foglio della verifica.
+- I bigliettini di carta funzionano sempre, anche insieme al QR. Solo online: in laboratorio non c'è.
+
 ## Correzione
 
 ```

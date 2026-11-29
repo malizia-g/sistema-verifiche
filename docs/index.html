@@ -58,6 +58,9 @@ pre.code select{font-size:13px; border:2px dashed var(--accent); max-width:100%}
 .q label{display:flex; gap:10px; align-items:flex-start; padding:6px 8px; border-radius:8px; cursor:pointer}
 .q label:hover{background:var(--soft)}
 .q input[type=radio]{margin-top:5px; accent-color:var(--accent)}
+.btn-aiuto{margin:6px 0; font:600 13px var(--body); padding:6px 10px; border-radius:8px; border:1.5px dashed var(--accent); background:transparent; color:var(--accent); cursor:pointer}
+.aiuto{margin:8px 0; padding:8px 12px; border-left:4px solid var(--accent2); background:var(--soft); border-radius:0 8px 8px 0; font-size:14.5px}
+.aiuto b{display:block; font-size:12px; letter-spacing:.04em; text-transform:uppercase; color:var(--accent2)}
 textarea{width:100%; min-height:140px; font:15px/1.5 var(--body); padding:10px; border:1.5px solid var(--line); border-radius:10px; resize:vertical}
 :not(pre)>code{background:var(--codebg); padding:1px 5px; border-radius:5px; font-size:.92em}
 .overlay{position:fixed; inset:0; background:rgba(10,14,30,.82); z-index:50; display:grid; place-items:center; padding:16px}
@@ -254,8 +257,10 @@ function crocette(box,e,R,r){
   scelte=mescola(scelte,r); S.versione.scelte[e.id]=scelte.map(function(q){return q.id;});
   var card=mk("div","card"); box.appendChild(card);
   scelte.forEach(function(q,i){ var d=mk("div","q"); var t=mk("div","t"); t.innerHTML=(i+1)+". "+sub(q.t,false); d.appendChild(t);
+    var lab={};
     mescola(q.opzioni,r).forEach(function(o){ var l=mk("label"); var inp=mk("input"); inp.type="radio"; inp.name="q-"+q.id; inp.value=o.id; inp.id="r-"+q.id+"-"+o.id; inp.checked=R[q.id]===o.id;
-      inp.addEventListener("change",function(){ R[q.id]=o.id; segna(e.id+"."+q.id); }); l.appendChild(inp); var s=mk("span"); s.innerHTML=sub(o.t,false); l.appendChild(s); d.appendChild(l); });
+      inp.addEventListener("change",function(){ R[q.id]=o.id; segna(e.id+"."+q.id); }); l.appendChild(inp); var s=mk("span"); s.innerHTML=sub(o.t,false); l.appendChild(s); d.appendChild(l); lab[o.id]=l; });
+    aiuto(d,e,q,R,function(a){ (a.togli||[]).forEach(function(id){ if(lab[id]){ lab[id].hidden=true; if(R[q.id]===id){ delete R[q.id]; lab[id].querySelector("input").checked=false; } } }); });
     card.appendChild(d); });
 }
 /* Es. tipo "aperte" */
@@ -263,8 +268,26 @@ function aperte(box,e,R,r){
   var scelte=e.coppie.map(function(c){ return c[Math.floor(r()*c.length)]; });
   S.versione.scelte[e.id]=scelte.map(function(q){return q.id;});
   scelte.forEach(function(q,i){ var d=mk("div","card"); d.style.marginBottom="10px"; var t=mk("div"); t.style.fontWeight="600"; t.innerHTML=(i+1)+". "+sub(q.t,false)+(q.punti?" <span class='note'>("+q.punti+" punti)</span>":""); d.appendChild(t);
+    aiuto(d,e,q,R);
     var ta=mk("textarea"); ta.id="ta-"+q.id; ta.setAttribute("aria-label","Risposta alla domanda "+(i+1)); ta.value=R[q.id]||""; ta.spellcheck=false;
     ta.addEventListener("input",function(){ R[q.id]=ta.value; segna(e.id+"."+q.id); }); d.appendChild(ta); box.appendChild(d); });
+}
+
+/* "Chiedi spiegazione": solo sulle domande che la prevedono. Il testo arriva dal server, che registra la richiesta:
+   la domanda da quel momento vale meno (il costo è scritto sul pulsante). */
+function aiuto(d,e,q,R,dopo){
+  if(!q.aiuto) return;
+  var A=R._aiuto=R._aiuto||{}, box=mk("div","aiuto"), costo=String(q.aiuto.costo||0).replace(".",",");
+  function mostra(a){ box.innerHTML=""; var b=mk("b",null,"Spiegazione"); box.appendChild(b); var x=mk("div"); x.innerHTML=sub(a.t||"",false); box.appendChild(x); if(dopo) dopo(a); }
+  if(A[q.id]){ mostra(A[q.id]); d.appendChild(box); return; }
+  var bt=mk("button","btn-aiuto","💡 Chiedi spiegazione (questa domanda vale "+costo+" punti in meno)"); bt.type="button";
+  bt.addEventListener("click",function(){
+    if(!confirm("La domanda diventa più facile, ma vale "+costo+" punti in meno. Il professore lo vedrà. Vuoi la spiegazione?")) return;
+    bt.disabled=true;
+    api("/api/aiuto",{token:S.token,es:e.id,q:q.id}).then(function(a){ A[q.id]={t:a.t,togli:a.togli||[]}; bt.remove(); mostra(A[q.id]); d.appendChild(box); segna(e.id+"."+q.id); })
+      .catch(function(x){ bt.disabled=false; alertBox(x.message||"Spiegazione non disponibile."); });
+  });
+  d.appendChild(bt);
 }
 
 /* ---- salvataggio ---- */

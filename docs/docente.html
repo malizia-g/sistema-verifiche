@@ -28,6 +28,9 @@ button{cursor:pointer} button.primary{background:var(--accent); border-color:var
 .err{color:var(--bad); font-weight:600}
 code.link{background:#fff; border:1px solid var(--line); border-radius:6px; padding:3px 6px; user-select:all; overflow-wrap:anywhere}
 [hidden]{display:none!important}
+.qrov{position:fixed; inset:0; background:#fff; z-index:50; display:grid; place-items:center; padding:16px; text-align:center}
+.qrov svg{width:min(78vh,90vw); height:auto}
+.qrov h2{margin:0 0 6px; font-size:28px}
 </style>
 </head>
 <body>
@@ -51,18 +54,33 @@ code.link{background:#fff; border:1px solid var(--line); border-radius:6px; padd
     <span id="stAperta" class="pill"></span>
     <button type="button" id="bApri" class="primary"></button>
     <button type="button" id="bEsporta">Scarica raccolta.json</button>
+    <button type="button" id="bQr">Codici con il QR…</button>
+    <span class="note" id="stQr"></span>
   </div>
   <p class="note" id="linkBox" hidden>Link per gli studenti: <code class="link" id="link"></code>
     <br>Basta anche l'indirizzo senza <code>?v=…</code>: la pagina trova da sola la verifica aperta in cui esiste il codice.</p>
 
+  <div class="qrov" id="qrOv" hidden>
+    <div>
+      <h2>Inquadra con il telefono e ritira il tuo codice</h2>
+      <div id="qrImg"></div>
+      <p class="note" style="font-size:16px">Poi scrivi il codice sul computer e consegna il telefono al professore.</p>
+      <p><button type="button" id="qrNascondi">Nascondi il QR (il ritiro resta aperto)</button>
+         <button type="button" id="qrChiudi" class="primary">Chiudi il ritiro</button></p>
+      <p class="note" id="qrLink" style="overflow-wrap:anywhere"></p>
+    </div>
+  </div>
+
   <div class="riass" id="riass"></div>
   <div class="tw"><table>
-    <thead><tr><th>Codice</th><th>Studente</th><th>Classe</th><th>Scen.</th><th>Stato</th><th>Postazione / browser</th><th>Eventi</th><th>Ultimo salvataggio</th><th>Tempo</th><th>Segnalazioni</th><th></th></tr></thead>
+    <thead><tr><th>Codice</th><th>Studente</th><th>Classe</th><th>Scen.</th><th>Stato</th><th>Codice ritirato</th><th>Postazione / browser</th><th>Eventi</th><th>Ultimo salvataggio</th><th>Tempo</th><th>Segnalazioni</th><th></th></tr></thead>
     <tbody id="righe"></tbody>
   </table></div>
+  <p class="note">«Codici con il QR»: gli studenti inquadrano il QR con il telefono, scelgono il nome e ricevono il codice. Ogni nome si ritira una volta sola e ogni telefono può ritirare un solo codice; i tentativi rifiutati finiscono negli eventi. Ogni volta che riapri il ritiro il QR cambia.</p>
   <p class="note">«Eventi» conta uscite dalla finestra o dallo schermo intero, tentativi di copia/incolla e ricariche. «Sblocca» lascia rientrare uno studente con lo stesso codice da un altro computer. «Nessun segnale dai controlli» vuol dire che la pagina salva ma non manda più il segnale periodico: i controlli potrebbero essere stati disattivati.</p>
 </div>
 <script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 <script>
 (function(){
 var API=window.VERIFICA_API||"", PW="", V="";
@@ -118,6 +136,7 @@ function carica(){
     $("agg").textContent="Aggiornato alle "+hhmm(j.ora)+" · aggiornamento ogni "+(API?6:3)+" secondi";
     if(API){
       var pa=$("stAperta"); pa.textContent=j.aperta?"APERTA: gli studenti possono entrare":"CHIUSA: nessuno può entrare"; pa.className="pill "+(j.aperta?"ok":"");
+      QR=j.ritiro||""; $("stQr").textContent=QR?"Ritiro dei codici aperto":"";
       var ba=$("bApri"); ba.textContent=j.aperta?"Chiudi gli accessi":"Apri la verifica"; ba.onclick=function(){ ba.disabled=true; chiama("apri",{aperta:!j.aperta}).then(function(){ ba.disabled=false; return elenco(); }).catch(errore); };
     }
     var n={tot:j.righe.length,cons:0,corso:0,fuori:0,av:0}, tb=$("righe"); tb.innerHTML="";
@@ -127,6 +146,7 @@ function carica(){
       var tr=mk("tr");
       [r.codice,r.nome,r.classe,r.scenario].forEach(function(x){ tr.appendChild(mk("td",x)); });
       var st=mk("td"), p=mk("span",r.stato); p.className="pill "+(r.stato==="consegnata"?"ok":r.stato==="in corso"?"run":""); st.appendChild(p); tr.appendChild(st);
+      tr.appendChild(mk("td",r.ritirato?hhmm(r.ritirato):""));
       tr.appendChild(mk("td",[r.postazione,r.ip].filter(Boolean).join(" · ")));
       var ev=mk("td",String(r.eventi)); ev.className="ev"+(r.eventi>=3?" hi":""); tr.appendChild(ev);
       tr.appendChild(mk("td",hhmm(r.ultimo)));
@@ -154,6 +174,22 @@ $("bEsporta").addEventListener("click",function(){
     a.download="raccolta.json"; document.body.appendChild(a); a.click(); a.remove();
   }).catch(errore).then(function(){ b.disabled=false; });
 });
+
+/* ritiro dei codici con il QR (solo online) */
+var QR="";
+function urlQr(){ return location.href.replace(/docente\.html.*$/,"")+"codice.html?v="+encodeURIComponent(V)+"&k="+encodeURIComponent(QR); }
+function disegnaQr(){
+  var u=urlQr(); $("qrLink").textContent=u;
+  if(!window.qrcode){ $("qrImg").textContent="Libreria del QR non caricata: usa il link qui sotto."; return; }
+  var q=qrcode(0,"M"); q.addData(u); q.make(); $("qrImg").innerHTML=q.createSvgTag({cellSize:8,margin:2,scalable:true});
+}
+$("bQr").hidden=!API;
+$("bQr").addEventListener("click",function(){
+  var b=this; b.disabled=true;
+  (QR?Promise.resolve({chiave:QR}):chiama("qr",{aperto:true})).then(function(j){ QR=j.chiave; disegnaQr(); $("qrOv").hidden=false; }).catch(errore).then(function(){ b.disabled=false; });
+});
+$("qrNascondi").addEventListener("click",function(){ $("qrOv").hidden=true; });
+$("qrChiudi").addEventListener("click",function(){ chiama("qr",{aperto:false}).then(function(){ QR=""; $("qrOv").hidden=true; carica(); }).catch(errore); });
 
 if(API){ if(PW) elenco().catch(errore); else $("fPw").hidden=false; }
 else carica();

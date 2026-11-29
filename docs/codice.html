@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Ritira il tuo codice</title>
+<style>
+:root{ --bg:#f4f5f9; --card:#fff; --ink:#18203a; --muted:#5b6478; --line:#d9deea; --accent:#3b2fc9; --ok:#2b8a3e; --bad:#c92a2a; }
+*{box-sizing:border-box}
+body{margin:0; background:var(--bg); color:var(--ink); font:17px/1.45 "Segoe UI", system-ui, sans-serif; min-height:100vh; display:grid; place-items:center; padding:16px}
+.card{background:var(--card); border:1px solid var(--line); border-radius:16px; padding:20px; width:100%; max-width:420px; display:grid; gap:14px}
+h1{margin:0; font-size:22px}
+.note{color:var(--muted); font-size:15px; margin:0}
+select,button{font:inherit; font-size:18px; padding:12px; border-radius:10px; border:1.5px solid var(--line); width:100%; background:#fff; color:var(--ink)}
+button{background:var(--accent); border-color:var(--accent); color:#fff; font-weight:700; cursor:pointer}
+button:disabled{opacity:.5}
+.err{color:var(--bad); font-weight:600}
+.codice{font:800 44px/1.1 ui-monospace, Consolas, monospace; letter-spacing:.06em; text-align:center; padding:14px; border:3px dashed var(--ok); border-radius:12px; color:var(--ok)}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main class="card">
+  <h1 id="tit">Ritira il tuo codice</h1>
+
+  <div id="vScegli" hidden>
+    <p class="note">Scegli il tuo nome. Ogni codice si può ritirare <b>una volta sola</b> e con <b>un solo telefono</b>.</p>
+    <label for="nome" class="note" style="display:block;margin:10px 0 4px">Il tuo nome</label>
+    <select id="nome"></select>
+    <p style="margin:12px 0 0"><button type="button" id="bRitira">Ritira il codice</button></p>
+  </div>
+
+  <div id="vCodice" hidden>
+    <p class="note" id="perChi"></p>
+    <div class="codice" id="codice"></div>
+    <p class="note"><b>1.</b> Scrivi il codice sul computer.<br><b>2.</b> Consegna il telefono al professore.</p>
+  </div>
+
+  <p class="err" id="err" role="alert"></p>
+</main>
+<script src="config.js"></script>
+<script>
+(function(){
+var API=window.VERIFICA_API||"", q=new URLSearchParams(location.search), V=q.get("v")||"", K=q.get("k")||"";
+function $(id){ return document.getElementById(id); }
+var DISP=(function(){ try{ var d=localStorage.getItem("ver-telefono"); if(!d){ d=Math.random().toString(36).slice(2)+Date.now().toString(36); localStorage.setItem("ver-telefono",d); } return d; }catch(e){ return ""; } })();
+function chiama(azione,b){
+  b=b||{}; b.azione=azione; b.v=V; b.k=K; b.dispositivo=DISP; b.ua=navigator.userAgent;
+  return fetch(API,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(b)})
+    .then(function(r){ return r.json(); }).then(function(j){ if(j.errore) throw new Error(j.errore); return j; });
+}
+function errore(e){ $("err").textContent=(e&&e.message&&!/fetch/i.test(e.message))?e.message:"Il server non risponde: riprova o chiama il professore."; }
+function mostra(j){ $("vScegli").hidden=true; $("vCodice").hidden=false; $("perChi").textContent="Codice di "+j.nome+":"; $("codice").textContent=j.codice; }
+
+if(!API||!V||!K){ $("err").textContent="QR non valido: inquadra quello sullo schermo del professore."; return; }
+if(!DISP){ $("err").textContent="Il browser non permette di riconoscere il telefono: esci dalla navigazione in incognito e riprova."; return; }
+try{ var gia=JSON.parse(localStorage.getItem("ver-ritirato-"+V)||"null"); if(gia){ mostra(gia); return; } }catch(e){}
+chiama("nomi").then(function(j){
+  if(j.titolo) $("tit").textContent=j.titolo;
+  var s=$("nome"), o0=document.createElement("option"); o0.value=""; o0.textContent="— scegli —"; s.appendChild(o0);
+  j.nomi.forEach(function(n){ var o=document.createElement("option"); o.value=n; o.textContent=n; s.appendChild(o); });
+  $("vScegli").hidden=false;
+}).catch(errore);
+$("bRitira").addEventListener("click",function(){
+  var n=$("nome").value; if(!n) return;
+  if(!confirm("Sei proprio "+n+"? Il codice si ritira una volta sola.")) return;
+  var b=this; b.disabled=true; $("err").textContent="";
+  chiama("ritira",{nome:n}).then(function(j){ try{ localStorage.setItem("ver-ritirato-"+V,JSON.stringify(j)); }catch(e){} mostra(j); })
+    .catch(function(e){ b.disabled=false; errore(e); });
+});
+})();
+</script>
+</body>
+</html>
