@@ -121,8 +121,8 @@ CR = [
   "Cancellare = <b>DELETE</b>; se è andata bene e non c'è niente da restituire, <b>204 No Content</b>."),
  ("q08","Nella ricerca scrivi <code>\"… WHERE nome LIKE '%\" + q + \"%'\"</code>. Cosa rischi?",["Niente, LIKE è sicuro","Una SQL injection, perché il testo entra nella query","Che la ricerca diventi lenta","Un errore di Angular"],1,
   "Il testo del cliente viene incollato nella query: può cambiarne il significato. Va passato nei segnaposti: <code>LIKE %s</code> e <code>(\"%\" + q + \"%\",)</code>."),
- ("q09","Perché <code>gusti</code> è un <code>signal</code>?",["Per salvarlo in MySQL","Perché Angular zoneless si accorga che è cambiato","Per mandarlo a Flask","Perché le liste devono essere signal"],1,
-  "Senza Zone.js Angular non controlla da solo le variabili: il signal lo avvisa quando cambia, così ridisegna la lista."),
+ ("q09","Nella lista i link ai gusti usano <code>routerLink=\"/gusto/7\"</code> invece di <code>href=\"/gusto/7\"</code>. Che differenza fa?",["Nessuna, sono sinonimi","Con routerLink il Router cambia pagina nel browser senza ricaricare l'app","Con routerLink la pagina la manda Flask","Con href i dati arrivano più in fretta"],1,
+  "<code>routerLink</code> fa cambiare pagina al <b>Router di Angular</b>, dentro il browser: l'app resta caricata (servizi e carrello compresi). Con <code>href</code> il browser ricarica tutto dal server front-end e l'app riparte da zero."),
  ("q10","«Conferma ordine»: che richiesta parte e cosa risponde Flask se va tutto bene?",["GET /api/ordini, 200","POST /api/ordini con il JSON nel body, 201","DELETE /api/carrello, 204","Nessuna richiesta: l'ordine resta nel browser"],1,
   "Confermare crea una risorsa nuova: <b>POST</b> con i dati nel body, e Flask risponde <b>201 Created</b> con l'id del nuovo ordine."),
 ]

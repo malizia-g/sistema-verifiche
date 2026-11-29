@@ -1158,27 +1158,27 @@
     },
     {
      "id": "q09",
-     "t": "Perché <code>gusti</code> è un <code>signal</code>?",
+     "t": "Nella lista i link ai gusti usano <code>routerLink=\"/gusto/7\"</code> invece di <code>href=\"/gusto/7\"</code>. Che differenza fa?",
      "opzioni": [
       {
        "id": "q09o0",
-       "t": "Per salvarlo in MySQL"
+       "t": "Nessuna, sono sinonimi"
       },
       {
        "id": "q09o1",
-       "t": "Perché Angular zoneless si accorga che è cambiato"
+       "t": "Con routerLink il Router cambia pagina nel browser senza ricaricare l'app"
       },
       {
        "id": "q09o2",
-       "t": "Per mandarlo a Flask"
+       "t": "Con routerLink la pagina la manda Flask"
       },
       {
        "id": "q09o3",
-       "t": "Perché le liste devono essere signal"
+       "t": "Con href i dati arrivano più in fretta"
       }
      ],
      "giusta": "q09o1",
-     "spiegazione": "Senza Zone.js Angular non controlla da solo le variabili: il signal lo avvisa quando cambia, così ridisegna la lista."
+     "spiegazione": "<code>routerLink</code> fa cambiare pagina al <b>Router di Angular</b>, dentro il browser: l'app resta caricata (servizi e carrello compresi). Con <code>href</code> il browser ricarica tutto dal server front-end e l'app riparte da zero."
     },
     {
      "id": "q10",
