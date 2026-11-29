@@ -66,7 +66,7 @@ Verifica i dettagli tecnici con le versioni attuali (es. Angular zoneless, nomi 
 
 ## 4. Verifica e preparazione
 
-Invoca la skill **crea-verifica-online** (parte A per la verifica, parte C per la preparazione con simulazione). Passale: argomento, classe, data e durata della verifica, livelli, contesti già usati nell'esercitazione (la verifica ne usa di **nuovi**), le domande del quaderno (la verifica verifica quei concetti, ambientati in un contesto nuovo, senza ricalcare l'esercitazione).
+Invoca la skill **crea-verifica-online** (parte A per la verifica, parte C per la preparazione con simulazione). Le domande aperte (verifica e preparazione) sono di teoria, «spiega con parole tue», su concetti diversi tra verifica e preparazione; la preparazione è pubblica e non deve mai somigliare alla verifica. Passale: argomento, classe, data e durata della verifica, livelli, contesti già usati nell'esercitazione (la verifica ne usa di **nuovi**), le domande del quaderno (la verifica verifica quei concetti, ambientati in un contesto nuovo, senza ricalcare l'esercitazione).
 
 ## 5. Wiki e config
 
