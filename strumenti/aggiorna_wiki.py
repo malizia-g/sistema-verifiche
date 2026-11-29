@@ -3,6 +3,8 @@
 Scrive la pagina wiki "Registro verifiche" partendo da verifiche.config.json.
 Le verifiche sono divise per materia e anno di corso (TPSI - 3, TPSI - 4, …).
 Per ogni verifica: foglio Google (risposte e correzione), pannello docente e pagina studenti.
+Facoltativi, nel config della verifica: "laboratorio" (link al foglio del lavoro in laboratorio)
+e "carta" (link alla cartella Classroom con le risposte su carta).
 
 Uso:
     python strumenti/aggiorna_wiki.py <cartella-della-wiki>
@@ -20,6 +22,10 @@ PAGINA = "Registro-verifiche.md"
 def anno(classe):
     m = re.match(r"\s*(\d)", classe or "")
     return m.group(1) if m else "?"
+
+
+def link(url, testo):
+    return f"[{testo}]({url})" if url else "—"
 
 
 def ordina_materia(m):
@@ -56,8 +62,8 @@ def main():
         ancora = re.sub(r"[^a-z0-9 -]", "", titolo.lower()).replace(" ", "-")
         indice.append(f"- [{titolo}](#{ancora})")
         corpo += [f"## {titolo}", "",
-                  "| Data | Classe | Verifica | Foglio correzioni | Docente | Studenti |",
-                  "|---|---|---|---|---|---|"]
+                  "| Data | Classe | Verifica | Foglio correzioni | Docente | Studenti | Laboratorio | Risposte su carta |",
+                  "|---|---|---|---|---|---|---|---|"]
         elenco = sorted(gruppi[(materia, a)], key=lambda x: (x[1].get("creata", ""), x[0]), reverse=True)
         for cartella, v in elenco:
             f = v["foglio"]
@@ -66,7 +72,8 @@ def main():
                 f"| {v.get('creata', '')} | {v.get('classe', '')} | {nome} "
                 f"| [foglio](https://docs.google.com/spreadsheets/d/{f}/edit) "
                 f"| [pannello]({sito}docente.html?v={f}) "
-                f"| [pagina]({sito}?v={f}) |")
+                f"| [pagina]({sito}?v={f}) "
+                f"| {link(v.get('laboratorio'), 'foglio')} | {link(v.get('carta'), 'cartella')} |")
         corpo.append("")
 
     testo = "\n".join(righe + indice + [""] + corpo)

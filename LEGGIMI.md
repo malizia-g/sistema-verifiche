@@ -87,6 +87,7 @@ La crea la skill **crea-verifica** di Claude, partendo dall'esercitazione fatta 
 4. Aggiungi una riga nel `registro` con l'ID del foglio. Lo script la vede entro 2 minuti.
 5. Aggiungi la verifica in `verifiche.config.json`, sotto `verifiche`:
    `"<MATERIA>/<id>": {"foglio": "<ID-foglio>", "classe": "4E", "titolo": "05.3.5 Git branch…", "creata": "AAAA-MM-GG"}`.
+   Facoltativi: `"laboratorio"` (link al foglio del lavoro in laboratorio da cui nasce la verifica) e `"carta"` (link alla cartella Classroom con le risposte su carta). La wiki li mostra in due colonne.
    Al push, il workflow *Aggiorna wiki* riscrive la pagina wiki **Registro verifiche**.
 
 Lo script non va toccato.
