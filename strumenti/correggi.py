@@ -6,11 +6,16 @@ Uso:
     python strumenti/correggi.py verifiche/00.1.3-componenti-git
 
 Legge domande.json, chiave.json, codici.csv e la cartella raccolta/.
-Se esiste aperte.csv (colonne: codice + una colonna per ogni domanda aperta, es. d1,d2,d3)
-ne usa i punti; altrimenti le domande aperte restano da correggere.
+Le domande chiuse (sequenze, riquadri, crocette) le corregge da solo.
+Le aperte, i bonus e i malus si scrivono in risultati/aperte.csv, colonne:
+  codice, nome, d1, d2, d3 (punti delle domande aperte), bonus, malus, note
+(la nota spiega i punti tolti nelle aperte e il motivo di bonus e malus).
 Scrive in risultati/:
-  risultati.csv            una riga per studente, pronta da importare nel foglio Google
-  aperte.csv               modello da riempire con i punti delle domande aperte
+  griglia.csv / griglia.json  griglia di valutazione: una riga per studente, una colonna per esercizio,
+                              bonus, malus, totale, voto, note (gli errori spiegati in breve).
+                              griglia.json va scritto così com'è nella scheda "griglia" del foglio della verifica.
+  risultati.csv            una riga per studente con tutti i dettagli (punti per voce, eventi, segnalazioni)
+  aperte.csv               modello da riempire con i punti delle domande aperte, bonus, malus e note
   report.html              dettaglio per studente, sospetti di copiatura, risposte aperte raggruppate
 """
 import csv, html, json, math, os, re, sys, time
@@ -43,6 +48,12 @@ def voto_passaggio(risp, k):
             best, extra_best = v, [r for r in risp if r not in ok]
     return best, extra_best
 
+def numero(x):
+    try: return float(str(x).replace(",", ".").strip() or 0)
+    except ValueError: return 0.0
+
+def fmt(x): return int(x) if float(x).is_integer() else x
+
 def parole(t): return set(w for w in re.findall(r"\w+", (t or "").lower()) if len(w) > 2)
 
 def main():
@@ -54,6 +65,7 @@ def main():
     testo_striscia = {e["id"]: {s["id"]: s["t"] for s in e.get("strisce", [])} for e in D["esercizi"]}
     domande_aperte = [q for e in D["esercizi"] if e["tipo"] == "aperte" for c in e["coppie"] for q in c]
     testo_q = {q["id"]: q["t"] for e in D["esercizi"] if e["tipo"] in ("crocette", "aperte") for c in e["coppie"] for q in c}
+    nome_es = {e["id"]: f"Es.{i+1}" for i, e in enumerate(D["esercizi"])}
     n_aperte = max([len(e["coppie"]) for e in D["esercizi"] if e["tipo"] == "aperte"] or [0])
 
     aperte_p = {}
@@ -81,7 +93,7 @@ def main():
         R, Vv = rec.get("risposte", {}), rec.get("versione") or {}
         P = D["scenari"][(Vv.get("scenario") or 1) - 1] if D.get("scenari") else {}
         row = dict(codice=cod, nome=st["nome"], classe=st["classe"], stato=stato, scenario=Vv.get("scenario", ""))
-        d = dett[cod] = dict(st=st, rec=rec, P=P, righe=[], errori=set())
+        d = dett[cod] = dict(st=st, rec=rec, P=P, righe=[], errori=set(), note=[], es={})
         tot, da_correggere = 0.0, False
         for eid, k in K.items():
             if not isinstance(k, dict) or "tipo" not in k: continue
@@ -93,29 +105,39 @@ def main():
                     d["righe"].append((f"{eid} {pid}", v, kp["punti"], " → ".join(sub(testo_striscia[eid].get(x, x), P) for x in r.get(pid, [])) or "—",
                                        "in più: " + ", ".join(sub(testo_striscia[eid].get(x, x), P) for x in extra) if extra else ""))
                     if v < kp["punti"] and r.get(pid): d["errori"].add((eid, pid, tuple(r.get(pid))))
+                    if v < kp["punti"]:
+                        d["note"].append(f"{nome_es[eid]} {pid}: {fmt(v)}/{fmt(kp['punti'])}" + (" (vuoto)" if not r.get(pid) else " (ordine o passaggi mancanti" + (", in più: " + ", ".join(sub(testo_striscia[eid].get(x, x), P) for x in extra) if extra else "") + ")"))
             elif k["tipo"] == "riquadri":
                 s_es = 0
                 for rq, ok in k["riquadri"].items():
                     a = r.get(rq, ""); v = k.get("punti_per_riquadro", 1) if a == ok else 0; s_es += v; row[f"{eid} [{rq}]"] = v
                     d["righe"].append((f"{eid} [{rq}]", v, k.get("punti_per_riquadro", 1), sub(testo_striscia[eid].get(a, "—"), P), "" if v else "giusta: " + sub(testo_striscia[eid][ok], P)))
                     if a and a != ok: d["errori"].add((eid, rq, a))
+                    if not v: d["note"].append(f"{nome_es[eid]} [{rq}]: " + ("vuoto" if not a else "sbagliato") + ", giusta «" + sub(testo_striscia[eid][ok], P) + "»")
             elif k["tipo"] == "crocette":
                 s_es = 0; ppd = k.get("punti_per_domanda", 1)
                 for i, qid in enumerate((Vv.get("scelte") or {}).get(eid, [])):
                     a = r.get(qid, ""); v = ppd if a == k["risposte"].get(qid) else 0; s_es += v; row[f"{eid} d{i+1}"] = v
                     d["righe"].append((f"{eid} d{i+1} ({qid})", v, ppd, "risposta data" if a else "vuota", ""))
                     if a and v == 0: d["errori"].add((eid, qid, a))
+                    if v == 0: d["note"].append(f"{nome_es[eid]} d{i+1}: " + ("vuota" if not a else "sbagliata"))
             elif k["tipo"] == "aperte":
-                s_es = 0; ap = aperte_p.get(cod, {})
+                s_es = 0; ap = aperte_p.get(cod, {}); ppd = k.get("punti_per_domanda", 2)
                 for i, qid in enumerate((Vv.get("scelte") or {}).get(eid, [])):
                     pt = ap.get(f"d{i+1}", "")
                     try: v = float(str(pt).replace(",", ".")); s_es += v
                     except ValueError: v = ""; da_correggere = True
                     row[f"{eid} d{i+1}"] = v
+                    if v != "" and v < ppd: d["note"].append(f"{nome_es[eid]} d{i+1}: {fmt(v)}/{fmt(ppd)}")
             else: continue
-            row[eid] = round(s_es, 2); tot += s_es
+            row[eid] = round(s_es, 2); d["es"][eid] = s_es; tot += s_es
+        ap = aperte_p.get(cod, {}); bonus, malus = numero(ap.get("bonus")), numero(ap.get("malus"))
+        tot = min(30.0, max(0.0, tot + bonus - malus))
+        row["bonus"] = bonus; row["malus"] = malus
         row["totale"] = round(tot, 2); row["voto"] = round(tot / 3, 2)
-        if da_correggere: row["note"] = "domande aperte da correggere (aperte.csv)"
+        if (ap.get("note") or "").strip(): d["note"].append(ap["note"].strip())
+        if da_correggere: d["note"].insert(0, "DOMANDE APERTE DA CORREGGERE (aperte.csv)"); d["da_correggere"] = True
+        row["note"] = " · ".join(d["note"])
         ev = eventi.get(cod, []); c = Counter(e["tipo"] for e in ev)
         fuori = sum((e.get("durata") or 0) for e in ev if e["tipo"] in ("scheda-nascosta", "finestra-non-attiva"))
         row["eventi"] = sum(c.values()); row["secondi fuori"] = fuori
@@ -160,11 +182,30 @@ def main():
     with open(os.path.join(out, "risultati.csv"), "w", encoding="utf-8-sig", newline="") as f:
         w = csv.DictWriter(f, fieldnames=campi, delimiter=";"); w.writeheader()
         for r in risultati: w.writerow({k: (str(v).replace(".", ",") if isinstance(v, float) else v) for k, v in r.items()})
-    # modello aperte.csv
-    if not os.path.exists(os.path.join(out, "aperte.csv")):
-        with open(os.path.join(out, "aperte.csv"), "w", encoding="utf-8-sig", newline="") as f:
-            w = csv.writer(f); w.writerow(["codice", "nome"] + [f"d{i+1}" for i in range(n_aperte)])
-            for c in dett: w.writerow([c, COD[c]["nome"]] + [""] * n_aperte)
+    # griglia di valutazione (scheda "griglia" del foglio della verifica)
+    es_k = [e for e in D["esercizi"] if isinstance(K.get(e["id"]), dict) and K[e["id"]].get("tipo")]
+    intest = ["Studente", "Classe"] + [f"{nome_es[e['id']]} {e.get('titolo', '')} ({fmt(e.get('punti', ''))})".replace(" ()", "") for e in es_k] + \
+             ["Bonus", "Malus", "Totale (30)", "Voto", "Note"]
+    griglia = [intest]
+    for r in sorted(risultati, key=lambda r: r["nome"]):
+        c = r["codice"]
+        if c not in dett:
+            griglia.append([r["nome"], r["classe"]] + [""] * (len(es_k) + 4) + [r["stato"]]); continue
+        nota = r.get("note", "")
+        if r["stato"] != "consegnata": nota = r["stato"] + (" · " + nota if nota else "")
+        griglia.append([r["nome"], r["classe"]] + [fmt(round(dett[c]["es"].get(e["id"], 0), 2)) for e in es_k] +
+                       [fmt(r["bonus"]) or "", fmt(r["malus"]) or "", fmt(r["totale"]), fmt(r["voto"]), nota])
+    json.dump(griglia, open(os.path.join(out, "griglia.json"), "w", encoding="utf-8"), ensure_ascii=False)
+    with open(os.path.join(out, "griglia.csv"), "w", encoding="utf-8-sig", newline="") as f:
+        w = csv.writer(f, delimiter=";")
+        for riga in griglia: w.writerow([str(v).replace(".", ",") if isinstance(v, float) else v for v in riga])
+    # modello aperte.csv (se esiste già senza bonus/malus/note, aggiunge le colonne mancanti)
+    pa_campi = ["codice", "nome"] + [f"d{i+1}" for i in range(n_aperte)] + ["bonus", "malus", "note"]
+    vecchie = list(next(iter(aperte_p.values()), {}))
+    if not os.path.exists(pa) or (vecchie and any(k not in vecchie for k in pa_campi)):
+        with open(pa, "w", encoding="utf-8-sig", newline="") as f:
+            w = csv.DictWriter(f, fieldnames=pa_campi, extrasaction="ignore"); w.writeheader()
+            for c in dett: w.writerow({**{k: "" for k in pa_campi}, "codice": c, "nome": COD[c]["nome"], **aperte_p.get(c, {})})
 
     # report.html
     E = html.escape
@@ -212,7 +253,9 @@ def main():
         h.append("</table></details>")
     h.append("</body></html>")
     open(os.path.join(out, "report.html"), "w", encoding="utf-8").write("".join(h))
-    print(f"{len(dett)} consegne corrette · {len(coppie)} coppie sospette\n  {os.path.join(out, 'risultati.csv')}\n  {os.path.join(out, 'report.html')}\n  {os.path.join(out, 'aperte.csv')} (da riempire per le domande aperte)")
+    da_fare = sum(1 for d in dett.values() if d.get("da_correggere"))
+    print(f"{len(dett)} consegne corrette · {len(coppie)} coppie sospette" + (f" · {da_fare} con domande aperte ancora da correggere" if da_fare else "") +
+          f"\n  {os.path.join(out, 'griglia.json')} (scheda griglia)\n  {os.path.join(out, 'risultati.csv')}\n  {os.path.join(out, 'report.html')}\n  {os.path.join(out, 'aperte.csv')} (da riempire per le domande aperte)")
 
 if __name__ == "__main__":
     main()

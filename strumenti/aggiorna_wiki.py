@@ -8,7 +8,7 @@ Uso:
     python strumenti/aggiorna_wiki.py <cartella-della-wiki>
 
 Lo lancia da solo il workflow .github/workflows/wiki.yml a ogni modifica del config.
-Riscrive solo Registro-verifiche.md; crea Home.md e _Sidebar.md solo se non esistono.
+Riscrive Registro-verifiche.md e _Sidebar.md; crea Home.md solo se non esiste.
 """
 import json, os, re, sys
 from collections import defaultdict
@@ -46,6 +46,7 @@ def main():
         f"- Pagina studenti generica (trova da sola la verifica aperta): {sito}",
         f"- Pannello docente: {sito}docente.html",
         f"- Foglio \"Registro verifiche\": https://docs.google.com/spreadsheets/d/{C['registro_foglio']}/edit",
+        f"- Cartella Drive \"Verifiche online\": https://drive.google.com/drive/folders/{C['drive_cartella_verifiche']}",
         "",
     ]
     indice = []
@@ -74,9 +75,13 @@ def main():
     home = os.path.join(wiki, "Home.md")
     if not os.path.exists(home):
         open(home, "w", encoding="utf-8").write("# Verifiche online\n\n- [[Registro verifiche|Registro-verifiche]]\n")
-    barra = os.path.join(wiki, "_Sidebar.md")
-    if not os.path.exists(barra):
-        open(barra, "w", encoding="utf-8").write("**[[Registro verifiche|Registro-verifiche]]**\n")
+    # la barra laterale si riscrive sempre: così segue il config (sito, foglio del registro)
+    open(os.path.join(wiki, "_Sidebar.md"), "w", encoding="utf-8").write(
+        "**[[Registro verifiche|Registro-verifiche]]**\n\n"
+        f"- [Foglio \"Registro verifiche\"](https://docs.google.com/spreadsheets/d/{C['registro_foglio']}/edit)\n"
+        f"- [Cartella Drive \"Verifiche online\"](https://drive.google.com/drive/folders/{C['drive_cartella_verifiche']})\n"
+        f"- [Pannello docente]({sito}docente.html)\n"
+        f"- [Pagina studenti]({sito})\n")
     print(f"Scritto {PAGINA}: {sum(len(x) for x in gruppi.values())} verifiche in {len(gruppi)} gruppi")
 
 

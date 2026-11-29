@@ -104,7 +104,7 @@ Per ognuna dà il foglio Google (risposte e correzione), il pannello docente e l
 
 ## Il giorno della verifica
 
-1. Apri `docs/docente.html` (https://malizia-g.github.io/verifica_angular_prova/docs/docente.html), metti la password, scegli la verifica e premi **Apri la verifica**.
+1. Apri `docs/docente.html` (https://malizia-g.github.io/sistema-verifiche/docs/docente.html), metti la password, scegli la verifica e premi **Apri la verifica**.
    Puoi anche aprire direttamente `docs/docente.html?v=<ID-foglio>`: il sito è pubblicato dalla radice del repository, quindi nel percorso serve `docs/`.
 2. Gli studenti aprono la pagina principale e scrivono il codice. La pagina trova da sola, tra le verifiche **aperte**, quella in cui esiste quel codice.
    Si può dare anche il link con `?v=<ID-foglio>`.
@@ -117,7 +117,12 @@ python strumenti/importa_raccolta.py verifiche/<MATERIA>/<id> raccolta.json
 python strumenti/correggi.py verifiche/<MATERIA>/<id>
 ```
 
-Produce `risultati/risultati.csv` (da incollare nella griglia), `report.html` (coppie sospette, aperte raggruppate, eventi) e `aperte.csv`, dove metti i punti delle domande aperte prima di rilanciare.
+Le domande chiuse le corregge lo script. Le aperte (di solito le corregge Claude) vanno in `risultati/aperte.csv`, con le colonne `d1…d3` (punti), `bonus`, `malus` e `note` (perché sono stati tolti punti). Poi si rilancia.
+
+Produce:
+- `griglia.json` / `griglia.csv`: la **griglia di valutazione**, da scrivere nella scheda `griglia` del foglio della verifica. Una riga per studente, una colonna per esercizio, poi Bonus, Malus, Totale (30), Voto e Note. Le note spiegano gli errori: quelli delle domande chiuse li scrive lo script, quelli delle aperte vengono da `aperte.csv`. Il totale resta tra 0 e 30.
+- `risultati.csv`: tutti i dettagli per voce, con eventi e segnalazioni;
+- `report.html`: coppie sospette, aperte raggruppate per domanda, eventi.
 
 ## Laboratorio senza internet
 
