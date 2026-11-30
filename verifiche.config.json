@@ -31,6 +31,19 @@
       "durata_min": 60,
       "livelli": true,
       "aiuto": true
+    },
+    "TPSI/06.1-docker-5F": {
+      "foglio": "1rJteaDVOx4Afy5kkiKkFgMTbsD01nm7vIbCahAvCbbQ",
+      "classe": "5F",
+      "titolo": "06.1 Docker",
+      "creata": "2026-11-30",
+      "laboratorio": "https://docs.google.com/spreadsheets/d/1TQtCZYwSEiQGUcxcBc4aHWxNic2281-i9Yd2hLHS65w/edit",
+      "preparazione": "docker-5F",
+      "lezione": "https://claude.ai/artifact/5sx3a29uY73zgetvFNDB72",
+      "data_verifica": "2027-01-14",
+      "durata_min": 60,
+      "livelli": true,
+      "aiuto": true
     }
   },
   "uda": {
@@ -48,6 +61,21 @@
       "carta": "https://drive.google.com/drive/folders/1aSLH5Ptzd5vhcwNJiozH4xUe_N0uDQSQ9O861kgtKuGQhO8ZxUHAEEio1GaCG7uevxjosia-",
       "verifica": "TPSI/ripassone-fullstack-5F",
       "note": "Voto di processo (registro del processo) + verifica scritta a livelli."
+    },
+    "TPSI/docker-5F": {
+      "titolo": "Docker in due lezioni",
+      "classe": "5F",
+      "materia": "TPSI",
+      "argomento": "Docker: immagini e container (run, ps, stop, rm, -p), Dockerfile (strati, cache, build), docker compose con API Flask e MySQL (rete, volume, healthcheck). Contesto a scelta dello studente; quaderno con domande ● ◆ ★.",
+      "ore": 5,
+      "ore_settimana": 4,
+      "inizio": "2027-01-07",
+      "checkpoint": "nessuno",
+      "data_verifica": "2027-01-14",
+      "artefatto": "https://claude.ai/artifact/5sx3a29uY73zgetvFNDB72",
+      "laboratorio": "https://docs.google.com/spreadsheets/d/1TQtCZYwSEiQGUcxcBc4aHWxNic2281-i9Yd2hLHS65w/edit",
+      "verifica": "TPSI/06.1-docker-5F",
+      "note": "Versione di prova del flusso crea-uda. Voto di processo + verifica online a livelli. Cartella Classroom da aggiungere (campo carta)."
     }
   }
 }

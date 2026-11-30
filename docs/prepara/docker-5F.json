@@ -1,0 +1,808 @@
+{
+ "titolo": "Preparazione · Docker (5F)",
+ "durata_min": 60,
+ "contesto": "<p class=\"foglio\">📝 Allenati come nella verifica: <b>prima disegna lo schema di questo contesto</b> su un foglio (Codespace, Docker, container, porte, volume), poi rispondi.</p>\n<p><b>La farmacia FarmaciaGalvani</b> ha un'API che restituisce i farmaci disponibili.</p>\n<table>\n<tr><th>Pezzo</th><th>Cosa contiene</th></tr>\n<tr><td><b>Cartella del progetto</b></td><td><code>api/Dockerfile</code>, <code>api/app.py</code>, <code>api/.dockerignore</code>, <code>db/init.sql</code>, <code>compose.yaml</code></td></tr>\n<tr><td><b>Servizio <code>api</code></b></td><td>immagine <code>farmacia-api</code>, costruita da <code>./api</code>; Flask sulla porta 5000, pubblicata sulla <b>8090</b> del Codespace</td></tr>\n<tr><td><b>Servizio <code>db</code></b></td><td>immagine <code>mysql:8.4</code>, database <code>farmacia</code>, tabella <code>farmaci</code> (id, nome, scorte); volume <code>archivio</code></td></tr>\n</table>",
+ "scenari": [
+  {
+   "ctx": "FarmaciaGalvani",
+   "tab": "farmaci",
+   "img": "farmacia-api",
+   "hp": "8090"
+  }
+ ],
+ "istruzioni": "Esercitazione libera: niente tempo e niente voto. Rispondi, poi premi <b>Controlla</b>. Se sbagli, prova a capire perché prima di guardare la <b>Risposta esatta</b> o la <b>Spiegazione</b>. Gli esercizi sono dello stesso tipo della verifica, ma con un contesto e domande diverse. Quando ti senti pronto premi <b>⏱ Simula la verifica</b>: parte il tempo, le soluzioni si nascondono e alla fine vedi il punteggio.",
+ "esercizi": [
+  {
+   "id": "p1",
+   "tipo": "messaggi",
+   "titolo": "Chi parla con chi",
+   "partecipanti": [
+    {
+     "id": "tu",
+     "t": "Terminale",
+     "sub": "tu: docker, curl"
+    },
+    {
+     "id": "en",
+     "t": "Docker Engine",
+     "sub": "nel Codespace"
+    },
+    {
+     "id": "api",
+     "t": "container api",
+     "sub": "Flask :5000"
+    },
+    {
+     "id": "db",
+     "t": "container db",
+     "sub": "MySQL :3306"
+    }
+   ],
+   "strisce": [
+    {
+     "id": "a01",
+     "da": "tu",
+     "a": "en",
+     "t": "build -t farmacia-api:1.0 ./api"
+    },
+    {
+     "id": "a02",
+     "da": "en",
+     "a": "en",
+     "t": "pull: scarica python:3.12-slim (immagine base) da Docker Hub"
+    },
+    {
+     "id": "a04",
+     "da": "en",
+     "a": "en",
+     "t": "esegue COPY e RUN: nuovi strati sopra la base"
+    },
+    {
+     "id": "a05",
+     "da": "tu",
+     "a": "en",
+     "t": "run -d -p 8090:5000 farmacia-api:1.0"
+    },
+    {
+     "id": "a06",
+     "da": "en",
+     "a": "api",
+     "t": "crea e avvia il container"
+    },
+    {
+     "id": "b01",
+     "da": "tu",
+     "a": "en",
+     "t": "compose up -d --build"
+    },
+    {
+     "id": "b02",
+     "da": "en",
+     "a": "en",
+     "t": "build: strati dalla cache fino a COPY . ., poi rifatti"
+    },
+    {
+     "id": "b03",
+     "da": "en",
+     "a": "api",
+     "t": "ferma il vecchio api e ne crea uno nuovo"
+    },
+    {
+     "id": "b04",
+     "da": "en",
+     "a": "db",
+     "t": "nessun cambio: db resta acceso"
+    },
+    {
+     "id": "z01",
+     "da": "en",
+     "a": "en",
+     "t": "pull: scarica farmacia-api:1.0 da Docker Hub"
+    },
+    {
+     "id": "z02",
+     "da": "tu",
+     "a": "api",
+     "t": "build -t farmacia-api:1.0"
+    },
+    {
+     "id": "z03",
+     "da": "api",
+     "a": "en",
+     "t": "immagine farmacia-api già pronta"
+    },
+    {
+     "id": "z04",
+     "da": "tu",
+     "a": "api",
+     "t": "crea e avvia il container"
+    },
+    {
+     "id": "z05",
+     "da": "tu",
+     "a": "api",
+     "t": "build -t farmacia-api:1.0"
+    },
+    {
+     "id": "z06",
+     "da": "en",
+     "a": "db",
+     "t": "crea e avvia il container"
+    },
+    {
+     "id": "z07",
+     "da": "en",
+     "a": "en",
+     "t": "rifà tutti gli strati da zero"
+    },
+    {
+     "id": "z08",
+     "da": "en",
+     "a": "en",
+     "t": "push di farmacia-api:1.0 su Docker Hub"
+    },
+    {
+     "id": "z09",
+     "da": "en",
+     "a": "db",
+     "t": "ricrea db con un volume vuoto"
+    },
+    {
+     "id": "z10",
+     "da": "en",
+     "a": "api",
+     "t": "riavvia api con il codice vecchio"
+    },
+    {
+     "id": "z11",
+     "da": "tu",
+     "a": "en",
+     "t": "compose down -v"
+    },
+    {
+     "id": "z12",
+     "da": "en",
+     "a": "en",
+     "t": "pull di mysql:8.4 di nuovo da Docker Hub"
+    }
+   ],
+   "testo": "Scegli riga per riga il messaggio o l'azione giusta. Le righe sono in ordine di tempo.",
+   "passaggi": [
+    {
+     "id": "S1",
+     "titolo": "Scena 1 · Sul disco non c'è nessuna immagine. Costruisci <code>farmacia-api:1.0</code> e la avvii con <code>docker run</code>.",
+     "righe": [
+      [
+       "a01",
+       "z02",
+       "z05"
+      ],
+      [
+       "a02",
+       "z01",
+       "z08"
+      ],
+      [
+       "a04",
+       "z07",
+       "z03"
+      ],
+      [
+       "a05",
+       "z05",
+       "z11"
+      ],
+      [
+       "a06",
+       "z04",
+       "z06"
+      ]
+     ],
+     "giuste": [
+      "a01",
+      "a02",
+      "a04",
+      "a05",
+      "a06"
+     ],
+     "spiegazione": "Il build lo fa <b>Docker Engine</b>: per la riga <code>FROM</code> scarica da Docker Hub l'immagine base (non la tua, che su Hub non c'è), poi aggiunge i suoi strati con COPY e RUN. <code>docker run</code> chiede all'Engine di creare il container dall'immagine che ora è sul disco."
+    },
+    {
+     "id": "S2",
+     "titolo": "Scena 2 · Con tutto acceso, cambi una riga di <code>app.py</code> e scrivi <code>docker compose up -d --build</code>.",
+     "righe": [
+      [
+       "b01",
+       "z11",
+       "z02"
+      ],
+      [
+       "b02",
+       "z07",
+       "z01"
+      ],
+      [
+       "b03",
+       "z10",
+       "z04"
+      ],
+      [
+       "b04",
+       "z09",
+       "z12"
+      ]
+     ],
+     "giuste": [
+      "b01",
+      "b02",
+      "b03",
+      "b04"
+     ],
+     "spiegazione": "Con <code>--build</code> compose ricostruisce l'immagine: gli strati fino a <code>COPY . .</code> vengono dalla <b>cache</b>, gli altri si rifanno. Poi ricrea solo il container il cui servizio è cambiato (api). <code>db</code> non cambia: resta acceso con il suo volume."
+    }
+   ]
+  },
+  {
+   "id": "p2",
+   "tipo": "sequenze",
+   "titolo": "Il ciclo di vita con compose",
+   "testo": "Tra due stati scegli i comandi, uno per riga, nell'ordine.",
+   "strisce": [
+    {
+     "id": "g01",
+     "t": "docker compose up -d --build"
+    },
+    {
+     "id": "g02",
+     "t": "docker compose build"
+    },
+    {
+     "id": "g03",
+     "t": "docker compose start"
+    },
+    {
+     "id": "g04",
+     "t": "docker compose ps"
+    },
+    {
+     "id": "g05",
+     "t": "docker ps -a --filter name=nessuno"
+    },
+    {
+     "id": "g06",
+     "t": "curl localhost:8090/api/farmaci"
+    },
+    {
+     "id": "g07",
+     "t": "curl localhost:3306/api/farmaci"
+    },
+    {
+     "id": "g08",
+     "t": "curl db:5000/api/farmaci"
+    },
+    {
+     "id": "g09",
+     "t": "docker compose down -v"
+    },
+    {
+     "id": "g10",
+     "t": "docker compose down"
+    },
+    {
+     "id": "g11",
+     "t": "docker compose stop"
+    },
+    {
+     "id": "g12",
+     "t": "docker volume ls"
+    },
+    {
+     "id": "g13",
+     "t": "docker images"
+    }
+   ],
+   "stati": [
+    {
+     "l": "A",
+     "note": "hai appena clonato il progetto: nessuna immagine, nessun container, nessun volume · <code>docker ps -a</code> → vuoto"
+    },
+    {
+     "l": "B",
+     "note": "api e db accesi, hai controllato lo stato dei servizi e <b>provato</b> l'API · <code>api (Up) 8090→5000 · db (healthy) · volume archivio</code>"
+    },
+    {
+     "l": "C",
+     "note": "tutto spento e cancellato, compreso il volume con i dati: lo hai controllato · <code>docker ps -a</code> → vuoto, nessun volume <code>archivio</code>"
+    }
+   ],
+   "passaggi": [
+    {
+     "id": "AB",
+     "da": "A",
+     "a": "B",
+     "righe": [
+      [
+       "g01",
+       "g02",
+       "g03"
+      ],
+      [
+       "g04",
+       "g05",
+       "g13"
+      ],
+      [
+       "g06",
+       "g07",
+       "g08"
+      ]
+     ],
+     "giuste": [
+      "g01",
+      "g04",
+      "g06"
+     ],
+     "spiegazione": "<code>up -d --build</code> costruisce l'immagine di api, scarica mysql e avvia tutto in background. <code>compose ps</code> mostra lo stato dei servizi (healthy). La prova si fa sulla porta <b>pubblicata</b> 8090, non sulla 3306 (MySQL, non pubblicata) né con il nome <code>db</code>, che vale solo dentro la rete di compose."
+    },
+    {
+     "id": "BC",
+     "da": "B",
+     "a": "C",
+     "righe": [
+      [
+       "g09",
+       "g10",
+       "g11"
+      ],
+      [
+       "g12",
+       "g13",
+       "g04"
+      ]
+     ],
+     "giuste": [
+      "g09",
+      "g12"
+     ],
+     "spiegazione": "<code>down</code> cancella container e rete; con <code>-v</code> cancella anche i volumi (i dati). <code>stop</code> invece ferma soltanto. <code>docker volume ls</code> conferma che il volume non c'è più."
+    }
+   ]
+  },
+  {
+   "id": "p3",
+   "tipo": "riquadri",
+   "titolo": "Dockerfile, .dockerignore e compose",
+   "testo": "Completa i file della farmacia. Scegli in ogni riquadro, poi controlla.",
+   "file": [
+    {
+     "nome": "api/Dockerfile",
+     "nota": "",
+     "codice": "[[1]] python:3.12-slim           # immagine di partenza\nWORKDIR /app\nCOPY requirements.txt .\n[[2]] pip install --no-cache-dir -r requirements.txt   # eseguito durante il build\nCOPY . .\nEXPOSE [[3]]                     # documenta la porta di Flask\n[[4]] [\"python\", \"app.py\"]       # eseguito quando parte il container"
+    },
+    {
+     "nome": "api/.dockerignore",
+     "nota": "# fuori dal contesto del build",
+     "codice": "[[5]]\n__pycache__/"
+    },
+    {
+     "nome": "compose.yaml (pezzo)",
+     "nota": "",
+     "codice": "  api:\n    build: ./api\n    restart: [[6]]        # riparte da solo se si blocca, non se lo fermi tu\n    ports:\n      - \"[[7]]\"\n  db:\n    image: mysql:8.4\n    environment:\n      MYSQL_DATABASE: [[8]]\n    volumes:\n      - archivio:/var/lib/mysql"
+    }
+   ],
+   "strisce": [
+    {
+     "id": "s01",
+     "t": "FROM"
+    },
+    {
+     "id": "s02",
+     "t": "COPY"
+    },
+    {
+     "id": "s03",
+     "t": "RUN"
+    },
+    {
+     "id": "s04",
+     "t": "CMD"
+    },
+    {
+     "id": "s05",
+     "t": "5000"
+    },
+    {
+     "id": "s06",
+     "t": "8090"
+    },
+    {
+     "id": "s07",
+     "t": "3306"
+    },
+    {
+     "id": "s08",
+     "t": ".venv/"
+    },
+    {
+     "id": "s09",
+     "t": "Dockerfile"
+    },
+    {
+     "id": "s10",
+     "t": "requirements.txt"
+    },
+    {
+     "id": "s11",
+     "t": "unless-stopped"
+    },
+    {
+     "id": "s12",
+     "t": "no"
+    },
+    {
+     "id": "s13",
+     "t": "always-never"
+    },
+    {
+     "id": "s14",
+     "t": "8090:5000"
+    },
+    {
+     "id": "s15",
+     "t": "5000:8090"
+    },
+    {
+     "id": "s16",
+     "t": "3306:3306"
+    },
+    {
+     "id": "s17",
+     "t": "farmacia"
+    },
+    {
+     "id": "s18",
+     "t": "archivio"
+    },
+    {
+     "id": "s19",
+     "t": "farmaci"
+    }
+   ],
+   "scelte": {
+    "1": [
+     "s01",
+     "s02",
+     "s03"
+    ],
+    "2": [
+     "s03",
+     "s04",
+     "s02"
+    ],
+    "3": [
+     "s05",
+     "s06",
+     "s07"
+    ],
+    "4": [
+     "s04",
+     "s03",
+     "s01"
+    ],
+    "5": [
+     "s08",
+     "s09",
+     "s10"
+    ],
+    "6": [
+     "s11",
+     "s12",
+     "s13"
+    ],
+    "7": [
+     "s14",
+     "s15",
+     "s16"
+    ],
+    "8": [
+     "s17",
+     "s18",
+     "s19"
+    ]
+   },
+   "soluzioni": {
+    "1": "s01",
+    "2": "s03",
+    "3": "s05",
+    "4": "s04",
+    "5": "s08",
+    "6": "s11",
+    "7": "s14",
+    "8": "s17"
+   },
+   "spiegazioni": {
+    "1": "<code>FROM</code> dice da quale immagine si parte.",
+    "2": "<code>RUN</code> esegue un comando <b>durante il build</b> e salva il risultato in uno strato.",
+    "3": "<code>EXPOSE</code> indica la porta su cui ascolta l'app <b>dentro</b> il container (5000). Non la pubblica: quello lo fa <code>-p</code> o <code>ports</code>.",
+    "4": "<code>CMD</code> è il comando che parte <b>quando si avvia il container</b>, non durante il build.",
+    "5": "L'ambiente virtuale locale non serve nell'immagine: le librerie le installa <code>pip</code> nel build. Il Dockerfile e requirements.txt invece servono.",
+    "6": "<code>unless-stopped</code>: riparte dopo un errore o un riavvio di Docker, ma non se lo hai fermato tu.",
+    "7": "Prima la porta del Codespace (8090), poi quella del container (5000).",
+    "8": "È il nome del <b>database</b> che MySQL crea al primo avvio; archivio è il volume, farmaci la tabella."
+   }
+  },
+  {
+   "id": "p5",
+   "tipo": "crocette",
+   "titolo": "Crocette",
+   "domande": [
+    {
+     "id": "q01",
+     "t": "Che differenza c'è tra <code>docker images</code> e <code>docker ps</code>?",
+     "opzioni": [
+      {
+       "id": "q01o0",
+       "t": "Nessuna, mostrano le stesse cose"
+      },
+      {
+       "id": "q01o1",
+       "t": "La prima elenca le immagini sul disco, la seconda i container accesi"
+      },
+      {
+       "id": "q01o2",
+       "t": "La prima elenca i container, la seconda le immagini"
+      },
+      {
+       "id": "q01o3",
+       "t": "La prima è per compose, la seconda no"
+      }
+     ],
+     "giusta": "q01o1",
+     "spiegazione": "Le <b>immagini</b> sono gli stampi salvati sul disco; i <b>container</b> sono quelli creati da uno stampo. <code>docker ps</code> mostra quelli accesi (con <code>-a</code> anche i fermi)."
+    },
+    {
+     "id": "q02",
+     "t": "<code>docker ps</code> non mostra il container <code>api</code>, ma tu non l'hai cancellato. Come lo trovi?",
+     "opzioni": [
+      {
+       "id": "q02o0",
+       "t": "Con docker images"
+      },
+      {
+       "id": "q02o1",
+       "t": "Con docker ps -a: mostra anche i container fermi"
+      },
+      {
+       "id": "q02o2",
+       "t": "Non si può: è sparito"
+      },
+      {
+       "id": "q02o3",
+       "t": "Con docker volume ls"
+      }
+     ],
+     "giusta": "q02o1",
+     "spiegazione": "Un container fermo esiste ancora. <code>docker ps</code> mostra solo quelli accesi; <code>-a</code> (all) mostra tutti."
+    },
+    {
+     "id": "q03",
+     "t": "L'API si spegne subito dopo l'avvio. Cosa guardi per capire perché?",
+     "opzioni": [
+      {
+       "id": "q03o0",
+       "t": "docker images"
+      },
+      {
+       "id": "q03o1",
+       "t": "docker logs del container"
+      },
+      {
+       "id": "q03o2",
+       "t": "Il file .dockerignore"
+      },
+      {
+       "id": "q03o3",
+       "t": "Docker Hub"
+      }
+     ],
+     "giusta": "q03o1",
+     "spiegazione": "I <b>log</b> contengono quello che il programma ha scritto sul terminale prima di fermarsi, compreso l'errore di Python."
+    },
+    {
+     "id": "q04",
+     "t": "Cosa fa <code>docker exec -it api sh</code>?",
+     "opzioni": [
+      {
+       "id": "q04o0",
+       "t": "Crea un nuovo container da api"
+      },
+      {
+       "id": "q04o1",
+       "t": "Apre una shell dentro il container api già acceso"
+      },
+      {
+       "id": "q04o2",
+       "t": "Riavvia il container api"
+      },
+      {
+       "id": "q04o3",
+       "t": "Copia la shell del Codespace nel container"
+      }
+     ],
+     "giusta": "q04o1",
+     "spiegazione": "<code>exec</code> lancia un comando in più <b>dentro un container acceso</b>; con <code>-it</code> e <code>sh</code> hai un terminale lì dentro."
+    },
+    {
+     "id": "q05",
+     "t": "Nel Dockerfile c'è <code>EXPOSE 5000</code> ma avvii il container senza <code>-p</code>. Dal Codespace raggiungi l'API?",
+     "opzioni": [
+      {
+       "id": "q05o0",
+       "t": "Sì, EXPOSE pubblica la porta"
+      },
+      {
+       "id": "q05o1",
+       "t": "No: EXPOSE documenta la porta, ma non la pubblica"
+      },
+      {
+       "id": "q05o2",
+       "t": "Sì, ma solo sulla porta 80"
+      },
+      {
+       "id": "q05o3",
+       "t": "Solo se il container si chiama api"
+      }
+     ],
+     "giusta": "q05o1",
+     "spiegazione": "<code>EXPOSE</code> è un'informazione per chi legge il Dockerfile. Pubblicare la porta verso l'esterno lo fanno solo <code>-p</code> o <code>ports</code>."
+    },
+    {
+     "id": "q06",
+     "t": "Scrivi <code>docker run farmacia-api</code> senza tag. Quale tag usa Docker?",
+     "opzioni": [
+      {
+       "id": "q06o0",
+       "t": "1.0"
+      },
+      {
+       "id": "q06o1",
+       "t": "Il più recente creato"
+      },
+      {
+       "id": "q06o2",
+       "t": "latest"
+      },
+      {
+       "id": "q06o3",
+       "t": "Nessuno: dà sempre errore"
+      }
+     ],
+     "giusta": "q06o2",
+     "spiegazione": "Senza tag Docker usa <code>latest</code>. Se hai solo <code>farmacia-api:1.0</code>, non trova l'immagine."
+    },
+    {
+     "id": "q07",
+     "t": "Nel Dockerfile scrivi <code>CMD [\"python\", \"--version\"]</code>. Cosa succede al container?",
+     "opzioni": [
+      {
+       "id": "q07o0",
+       "t": "Resta acceso per sempre"
+      },
+      {
+       "id": "q07o1",
+       "t": "Stampa la versione e si ferma: il processo principale è finito"
+      },
+      {
+       "id": "q07o2",
+       "t": "Non parte, è un errore"
+      },
+      {
+       "id": "q07o3",
+       "t": "Riparte all'infinito"
+      }
+     ],
+     "giusta": "q07o1",
+     "spiegazione": "Un container vive <b>finché vive il suo processo principale</b>. Se il comando finisce, il container si ferma (Exited)."
+    },
+    {
+     "id": "q08",
+     "t": "Perché il nome del server MySQL si passa all'API con una variabile d'ambiente (<code>DB_HOST</code>)?",
+     "opzioni": [
+      {
+       "id": "q08o0",
+       "t": "Perché Python non sa leggere le stringhe"
+      },
+      {
+       "id": "q08o1",
+       "t": "Per cambiarlo senza ricostruire l'immagine"
+      },
+      {
+       "id": "q08o2",
+       "t": "Perché Docker lo richiede"
+      },
+      {
+       "id": "q08o3",
+       "t": "Per renderlo segreto a tutti"
+      }
+     ],
+     "giusta": "q08o1",
+     "spiegazione": "Con una variabile d'ambiente la stessa immagine funziona in posti diversi: cambi <code>compose.yaml</code>, non il codice."
+    },
+    {
+     "id": "q09",
+     "t": "Hai cambiato solo <code>compose.yaml</code> (una porta). Cosa serve per applicare la modifica?",
+     "opzioni": [
+      {
+       "id": "q09o0",
+       "t": "Rifare il build con --no-cache"
+      },
+      {
+       "id": "q09o1",
+       "t": "docker compose up -d: ricrea i servizi cambiati"
+      },
+      {
+       "id": "q09o2",
+       "t": "Cancellare il volume"
+      },
+      {
+       "id": "q09o3",
+       "t": "Niente: si applica da sola"
+      }
+     ],
+     "giusta": "q09o1",
+     "spiegazione": "<code>compose up -d</code> confronta il file con quello che gira e ricrea solo i container dei servizi cambiati. Il build serve solo se cambiano i file dell'immagine."
+    },
+    {
+     "id": "q10",
+     "t": "Cosa fa <code>docker compose stop</code>, a differenza di <code>down</code>?",
+     "opzioni": [
+      {
+       "id": "q10o0",
+       "t": "Cancella i container e i volumi"
+      },
+      {
+       "id": "q10o1",
+       "t": "Ferma i container senza cancellarli"
+      },
+      {
+       "id": "q10o2",
+       "t": "Cancella solo le immagini"
+      },
+      {
+       "id": "q10o3",
+       "t": "Niente, sono uguali"
+      }
+     ],
+     "giusta": "q10o1",
+     "spiegazione": "<code>stop</code> ferma soltanto (si riparte con <code>start</code>); <code>down</code> cancella container e rete (con <code>-v</code> anche i volumi)."
+    }
+   ]
+  },
+  {
+   "id": "p6",
+   "tipo": "aperte",
+   "titolo": "Domande di teoria",
+   "testo": "Come nella verifica: spiega <b>con parole tue</b> cos'è e a cosa serve, con un esempio dalla farmacia. Poi confronta con la risposta modello.",
+   "domande": [
+    {
+     "id": "d1",
+     "t": "Spiega con parole tue <b>cosa vuol dire pubblicare una porta</b> (<code>-p</code> o <code>ports</code>). Perché un container ha porte «sue» separate da quelle del Codespace? Fai un esempio con l'API della farmacia.",
+     "modello": "Ogni container ha una sua rete isolata con porte sue: Flask ascolta sulla 5000 del container, che da fuori non si vede. Pubblicare una porta crea un collegamento: quello che arriva sulla 8090 del Codespace viene girato alla 5000 del container (<code>-p 8090:5000</code>). Si pubblicano solo le porte che devono essere raggiunte da fuori (l'API), non quelle interne (MySQL).",
+     "spiegazione": "Ricorda il verso: <b>fuori:dentro</b>. Cosa succede senza pubblicazione? E perché MySQL non si pubblica?"
+    },
+    {
+     "id": "d2",
+     "t": "Spiega con parole tue <b>cosa sono le variabili d'ambiente</b> in un container e <b>perché si usano</b> per le configurazioni. Dove si scrivono in <code>compose.yaml</code>? Perché le password vere non vanno nel Dockerfile né su GitHub?",
+     "modello": "Sono valori dati al processo quando il container parte (sezione <code>environment:</code> di compose, o <code>-e</code> con docker run). Servono a usare la stessa immagine in ambienti diversi cambiando solo la configurazione (host del database, nome del database, password). Le password vere non vanno nel Dockerfile o nel repository perché finirebbero nell'immagine e su GitHub, visibili a tutti: si mettono in un file <code>.env</code> escluso da Git o in un gestore di segreti.",
+     "spiegazione": "Pensa alla <b>stessa app</b> che gira sul tuo PC e sul server della farmacia: cosa cambia tra i due? Dove lo scrivi per non dover ricostruire l'immagine?"
+    },
+    {
+     "id": "d3",
+     "t": "Spiega con parole tue <b>cos'è il contesto del build</b> (il punto in <code>docker build … .</code>) e <b>a cosa serve <code>.dockerignore</code></b>. Fai un esempio con la cartella <code>api/</code>.",
+     "modello": "Il contesto è la cartella che Docker manda all'Engine per il build: solo i file lì dentro possono essere copiati con <code>COPY</code>. <code>.dockerignore</code> esclude file inutili o pericolosi (<code>.venv/</code>, <code>__pycache__/</code>, file con segreti): il build è più veloce, l'immagine più piccola e non contiene cose che non servono. Esempio: <code>COPY . .</code> in <code>api/</code> copierebbe anche <code>.venv</code> senza il .dockerignore.",
+     "spiegazione": "Il punto è una <b>cartella</b>. Cosa può copiare <code>COPY . .</code>? Cosa vuoi che resti fuori dall'immagine?"
+    }
+   ]
+  }
+ ]
+}
