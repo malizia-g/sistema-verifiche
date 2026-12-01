@@ -253,6 +253,24 @@ def sblocca():
         aggiungi_riga("eventi.jsonl", {"t": ora(), "codice": cod, "tipo": "sbloccato-dal-docente"})
     return jsonify(ok=True)
 
+@app.post("/api/docente/azzera")
+def azzera():
+    """Riporta lo studente a «non entrato»: cancella sessione e salvataggi (consegna archiviata, eventi conservati)."""
+    if not docente_ok(): return chiedi_password()
+    cod = str((request.get_json(silent=True) or {}).get("codice", "")).strip().upper()
+    if cod not in CODICI: return jsonify(errore="Codice non trovato."), 404
+    with LOCK:
+        s = SESS.pop(cod, None)
+        if s and s.get("token"): TOKEN.pop(s["token"], None)
+        BATTITI.pop(cod, None)
+        for d in ("salvataggi", "consegne"):
+            f = os.path.join(RAC, d, cod + ".json")
+            if os.path.exists(f): os.replace(f, f + f".azzerato-{int(ora())}")   # non si perde niente: resta come archivio
+        salva_stato()
+        aggiungi_riga("eventi.jsonl", {"t": ora(), "codice": cod, "tipo": "azzerato-dal-docente",
+                                        "dettaglio": ("era consegnata" if s.get("consegnata") else "era in corso") if s else ""})
+    return jsonify(ok=True)
+
 @app.post("/api/docente/tempo")
 def tempo():
     if not docente_ok(): return chiedi_password()

@@ -241,7 +241,7 @@ const AZIONI = {
     if (ss.getSheetByName("ritiri")) righe(ss.getSheetByName("ritiri")).forEach(function (r) { rit[String(r.codice).toUpperCase()] = Number(r.ora); });
     const bat = CacheService.getScriptCache().getAll(codici.map(function (c) { return "bat-" + d.v + "-" + c.codice; }));
     const ora = adesso();
-    const righe = codici.map(function (st) {
+    const elencoRighe = codici.map(function (st) {   // non chiamarla "righe": nasconderebbe la funzione righe() usata sopra
       const s = sess[st.codice] || {}, avvisi = [];
       const stessi = (perDisp[s.dispositivo] || []).filter(function (c) { return c !== st.codice; });
       if (s.dispositivo && stessi.length) avvisi.push("stesso computer di " + stessi.join(", "));
@@ -260,7 +260,7 @@ const AZIONI = {
       };
     });
     const D = domandeDi(ss, d.v);
-    return { titolo: D.titolo || "", ora: ora, aperta: aperta(ss), righe: righe,
+    return { titolo: D.titolo || "", ora: ora, aperta: aperta(ss), righe: elencoRighe,
       ritiro: /^SI$/i.test(String(impostazione(ss, "ritiro"))) ? String(impostazione(ss, "ritiro_chiave")) : "" };
   },
 
@@ -289,6 +289,24 @@ const AZIONI = {
       const cod = String(d.codice || "").toUpperCase(), s = leggi(ss, "sessioni", cod);
       if (s) { s.sbloccato = true; scrivi(ss, "sessioni", s); }
       aggiungiEvento(ss, cod, "sbloccato-dal-docente", "", "", "");
+      return { ok: true };
+    });
+  },
+
+  /* riporta lo studente a "non entrato": cancella sessione e risposte (gli eventi restano come storico) */
+  azzera: function (d) {
+    controllaPassword(d);
+    const ss = apriRegistrata(d.v), cod = String(d.codice || "").trim().toUpperCase();
+    if (!cod || !leggi(ss, "codici", cod)) return errore(404, "Codice non trovato.");
+    return conBlocco(function () {
+      const s = leggi(ss, "sessioni", cod), cache = CacheService.getScriptCache();
+      ["sessioni", "risposte"].forEach(function (n) {
+        const sh = ss.getSheetByName(n), r = trovaRiga(sh, cod);
+        if (r) sh.deleteRow(r);
+      });
+      if (s && s.token) cache.remove("tok-" + s.token);
+      cache.remove("bat-" + d.v + "-" + cod);
+      aggiungiEvento(ss, cod, "azzerato-dal-docente", "", s ? (vero(s.consegnata) ? "era consegnata" : "era in corso") : "", "");
       return { ok: true };
     });
   },

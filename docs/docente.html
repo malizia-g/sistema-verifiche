@@ -78,7 +78,7 @@ code.link{background:#fff; border:1px solid var(--line); border-radius:6px; padd
     <tbody id="righe"></tbody>
   </table></div>
   <p class="note">«Codici con il QR»: gli studenti inquadrano il QR con il telefono, scelgono il nome e ricevono il codice; lo scrivono su un foglio e ti consegnano il telefono. Ogni nome si ritira una volta sola e ogni telefono può ritirare un solo codice; i tentativi rifiutati finiscono negli eventi. Ogni volta che riapri il ritiro il QR cambia.</p>
-  <p class="note">«Eventi» conta uscite dalla finestra o dallo schermo intero, tentativi di copia/incolla e ricariche. «Sblocca» lascia rientrare uno studente con lo stesso codice da un altro computer. «Nessun segnale dai controlli» vuol dire che la pagina salva ma non manda più il segnale periodico: i controlli potrebbero essere stati disattivati.</p>
+  <p class="note">«Eventi» conta uscite dalla finestra o dallo schermo intero, tentativi di copia/incolla e ricariche. «Sblocca» lascia rientrare uno studente con lo stesso codice da un altro computer, senza perdere le risposte. «Azzera» cancella sessione e risposte: lo studente (o «Prova Docente») ricomincia da zero con lo stesso codice. «Nessun segnale dai controlli» vuol dire che la pagina salva ma non manda più il segnale periodico: i controlli potrebbero essere stati disattivati.</p>
 </div>
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
@@ -157,6 +157,14 @@ function carica(){
       if(r.stato==="in corso"){
         var b1=mk("button","+5 min"); b1.onclick=function(){ chiama("tempo",{codice:r.codice,minuti:5}).then(carica).catch(errore); }; az.appendChild(b1);
         var b2=mk("button","Sblocca"); b2.style.marginLeft="4px"; b2.onclick=function(){ chiama("sblocca",{codice:r.codice}).then(carica).catch(errore); }; az.appendChild(b2);
+      }
+      if(r.stato!=="non entrato"){
+        var b3=mk("button","Azzera"); b3.style.marginLeft="4px"; b3.title="Cancella sessione e risposte: ricomincia da zero con lo stesso codice";
+        b3.onclick=function(){
+          if(!confirm("Azzerare la verifica di "+r.nome+" ("+r.codice+")?\n\nLe sue risposte vengono cancellate e potrà rientrare con lo stesso codice, da qualsiasi computer, con il tempo pieno. Gli eventi restano nello storico.")) return;
+          b3.disabled=true; chiama("azzera",{codice:r.codice}).then(carica).catch(errore);
+        };
+        az.appendChild(b3);
       }
       tr.appendChild(az); tb.appendChild(tr);
     });
