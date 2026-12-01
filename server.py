@@ -59,7 +59,7 @@ if not DOMANDE: raise SystemExit("Manca domande.json in " + VER)
 CODICI = {r["codice"].strip().upper(): r for r in leggi_csv(os.path.join(VER, "codici.csv")) if r.get("codice")}
 if not CODICI: raise SystemExit("Manca codici.csv (crealo con strumenti/crea_codici.py)")
 LAB = {r["ip"].strip(): r.get("postazione", "").strip() for r in leggi_csv(os.path.join(VER, "laboratorio.csv")) if r.get("ip")}
-DURATA_MIN = float(DOMANDE.get("durata_min", 60))
+DURATA_MIN = DURATA_DEFAULT = float(DOMANDE.get("durata_min", 60))   # DURATA_MIN si cambia dal pannello
 TOLLERANZA_S = 60          # secondi concessi dopo la scadenza
 BATTITI = {}               # codice -> ultimo segnale dalla pagina
 
@@ -150,7 +150,7 @@ def domande():
 def battito():
     cod, s, _ = sessione_da_token()
     BATTITI[cod] = ora()
-    return jsonify(ok=True)
+    return jsonify(ok=True, scadenza=s["scadenza"])   # tempo cambiato dal docente: il timer si aggiorna subito
 
 @app.post("/api/salva")
 def salva():
@@ -242,7 +242,7 @@ def stato():
         righe.append({"codice": cod, "nome": st.get("nome", ""), "classe": st.get("classe", ""), "scenario": st.get("scenario", ""),
                       "ip": s.get("ip", ""), "postazione": post_ip, "stato": "consegnata" if s.get("consegnata") else ("in corso" if s else "non entrato"),
                       "eventi": s.get("eventi", 0), "ultimo": s.get("ultimo_salvataggio"), "scadenza": s.get("scadenza"), "avvisi": avvisi})
-    return jsonify(titolo=DOMANDE.get("titolo", ""), ora=ora(), righe=righe)
+    return jsonify(titolo=DOMANDE.get("titolo", ""), ora=ora(), righe=righe, durata=DURATA_MIN, durata_default=DURATA_DEFAULT)
 
 @app.post("/api/docente/sblocca")
 def sblocca():
@@ -323,6 +323,27 @@ def tempo():
             aggiungi_riga("eventi.jsonl", {"t": ora(), "codice": c, "tipo": "tempo-aggiunto", "durata": minuti, "dettaglio": "a tutti" if d.get("tutti") else ""})
         salva_stato()
     return jsonify(ok=True, studenti=len(lista))
+
+@app.post("/api/docente/durata")
+def durata():
+    """Durata della verifica in minuti (vuoto = quella di domande.json); chi è in corso guadagna o perde la differenza."""
+    global DURATA_MIN
+    if not docente_ok(): return chiedi_password()
+    m = str((request.get_json(silent=True) or {}).get("minuti", "")).strip()
+    try: nuova = float(m) if m else DURATA_DEFAULT
+    except ValueError: nuova = 0
+    if not 1 <= nuova <= 600: return jsonify(errore="Durata non valida: scrivi i minuti (da 1 a 600)."), 400
+    with LOCK:
+        diff = (nuova - DURATA_MIN) * 60; n = 0
+        if diff:
+            for c, s in SESS.items():
+                if s.get("consegnata"): continue
+                s["scadenza"] += diff; n += 1
+                aggiungi_riga("eventi.jsonl", {"t": ora(), "codice": c, "tipo": "durata-cambiata", "durata": nuova - DURATA_MIN,
+                                                "dettaglio": f"durata verifica {DURATA_MIN:g} → {nuova:g} min"})
+            salva_stato()
+        DURATA_MIN = nuova
+    return jsonify(ok=True, durata=nuova, studenti=n)
 
 def ip_locali():
     ips = set()

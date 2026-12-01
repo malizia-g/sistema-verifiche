@@ -213,7 +213,7 @@ $("lCodice").addEventListener("keydown",function(e){ if(e.key==="Enter") entra()
 
 $("rInizia").addEventListener("click",function(){ schermoIntero(); costruisci(); $("vRegole").hidden=true; $("vVerifica").hidden=false; avviaControlli(); tick(); setInterval(tick,1000); battito(); setInterval(battito,20000); });
 /* segnale "la pagina e i controlli sono attivi": se sparisce, il pannello docente lo segnala */
-function battito(){ if(S.token&&!S.consegnata) api("/api/battito",{token:S.token}).catch(function(){}); }
+function battito(){ if(S.token&&!S.consegnata) api("/api/battito",{token:S.token}).then(function(j){ if(j&&j.scadenza) S.scadenza=Number(j.scadenza); }).catch(function(){}); }
 
 /* ---- costruzione della versione personale ---- */
 function sub(s,html){ return String(s).replace(/%(\w+)%/g,function(m,k){ return k in P ? (html?esc(P[k]):P[k]) : m; }); }

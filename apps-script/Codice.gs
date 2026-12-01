@@ -127,8 +127,9 @@ const AZIONI = {
   /* segnale periodico della pagina: se sparisce mentre arrivano salvataggi, i controlli sono stati disattivati */
   battito: function (d) {
     const S = sessione(d);
-    CacheService.getScriptCache().put("bat-" + S.v + "-" + S.codice, String(adesso()), 21600);
-    return { ok: true };
+    const cache = CacheService.getScriptCache(), sca = cache.get("sca-" + S.v + "-" + S.codice);
+    cache.put("bat-" + S.v + "-" + S.codice, String(adesso()), 21600);
+    return sca ? { ok: true, scadenza: Number(sca) } : { ok: true };   // tempo cambiato dal docente: il timer si aggiorna subito
   },
 
   evento: function (d) {
@@ -261,6 +262,7 @@ const AZIONI = {
     });
     const D = domandeDi(ss, d.v);
     return { titolo: D.titolo || "", ora: ora, aperta: aperta(ss), righe: elencoRighe,
+      durata: durata(ss), durata_default: Number(D.durata_min || 60),
       ritiro: /^SI$/i.test(String(impostazione(ss, "ritiro"))) ? String(impostazione(ss, "ritiro_chiave")) : "" };
   },
 
@@ -322,6 +324,7 @@ const AZIONI = {
       s.consegnata = false; s.ora_consegna = ""; s.sbloccato = true;
       if (Number(s.scadenza) < ora + 5 * 60) s.scadenza = ora + 5 * 60;   // almeno 5 minuti; altri con «+5 min»
       scrivi(ss, "sessioni", s);
+      nuovaScadenza(d.v, s);
       const r = leggi(ss, "risposte", cod);
       if (r) { r.stato = "riaperta"; r.automatica = ""; r.fuori_tempo = ""; scrivi(ss, "risposte", r); }
       aggiungiEvento(ss, cod, "riaperta-dal-docente", "", "", "");
@@ -358,9 +361,31 @@ const AZIONI = {
       lista.forEach(function (s) {
         s.scadenza = Math.max(Number(s.scadenza), ora) + min * 60;
         scrivi(ss, "sessioni", s);
+        nuovaScadenza(d.v, s);
         aggiungiEvento(ss, s.codice, "tempo-aggiunto", min, d.tutti ? "a tutti" : "", "");
       });
       return { ok: true, studenti: lista.length };
+    });
+  },
+
+  /* durata della verifica in minuti (vuoto = quella di domande.json); chi è in corso guadagna o perde la differenza */
+  durata: function (d) {
+    controllaPassword(d);
+    const ss = apriRegistrata(d.v), def = Number(domandeDi(ss, d.v).durata_min || 60);
+    const nuova = String(d.minuti === undefined || d.minuti === null ? "" : d.minuti).trim() === "" ? def : Number(d.minuti);
+    if (!(nuova >= 1 && nuova <= 600)) return errore(400, "Durata non valida: scrivi i minuti (da 1 a 600).");
+    return conBlocco(function () {
+      const vecchia = durata(ss), diff = (nuova - vecchia) * 60;
+      impostazione(ss, "durata_min", nuova);
+      let n = 0;
+      if (diff) tutte(ss, "sessioni").filter(function (s) { return !vero(s.consegnata); }).forEach(function (s) {
+        s.scadenza = Number(s.scadenza) + diff;
+        scrivi(ss, "sessioni", s);
+        nuovaScadenza(d.v, s);
+        aggiungiEvento(ss, s.codice, "durata-cambiata", nuova - vecchia, "durata verifica " + vecchia + " → " + nuova + " min", "");
+        n++;
+      });
+      return { ok: true, durata: nuova, studenti: n };
     });
   },
 
@@ -442,6 +467,9 @@ function numero(s) {
   const b = Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, s);
   return (((b[0] & 255) << 16) | ((b[1] & 255) << 8) | (b[2] & 255)) >>> 0;
 }
+
+/* la nuova scadenza arriva allo studente con il battito (ogni 20 s), senza aspettare il salvataggio */
+function nuovaScadenza(v, s) { CacheService.getScriptCache().put("sca-" + v + "-" + s.codice, String(s.scadenza), 21600); }
 
 function prova(nome) { return /^prova docente/i.test(String(nome).trim()); }
 

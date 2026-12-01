@@ -72,6 +72,13 @@ code.link{background:#fff; border:1px solid var(--line); border-radius:6px; padd
     </div>
   </div>
 
+  <div class="barra" id="durataBox">
+    <label for="tempoverifica">Tempo della verifica:</label>
+    <input id="tempoverifica" name="tempoverifica" type="number" min="1" max="600" style="width:70px"> min
+    <button type="button" id="bDurata">Imposta</button>
+    <button type="button" id="bDurataDef"></button>
+    <span class="note" id="stDurata"></span>
+  </div>
   <div class="barra" id="tutti">
     <label for="minTutti">Tempo in più a tutti quelli in corso:</label>
     <input id="minTutti" type="number" min="1" max="120" value="5" style="width:70px"> min
@@ -146,6 +153,9 @@ function carica(){
       QR=j.ritiro||""; $("stQr").textContent=QR?"Ritiro dei codici aperto":"";
       var ba=$("bApri"); ba.textContent=j.aperta?"Chiudi gli accessi":"Apri la verifica"; ba.onclick=function(){ ba.disabled=true; chiama("apri",{aperta:!j.aperta}).then(function(){ ba.disabled=false; return elenco(); }).catch(errore); };
     }
+    DEF=j.durata_default||60; $("bDurataDef").textContent="Torna al predefinito ("+DEF+" min)";
+    var tv=$("tempoverifica"); if(!tvMod && document.activeElement!==tv) tv.value=j.durata!==undefined?j.durata:DEF;
+    $("stDurata").textContent=(j.durata!==undefined && Number(j.durata)!==Number(DEF))?"diverso dal predefinito ("+DEF+" min)":"predefinito";
     var n={tot:j.righe.length,cons:0,corso:0,fuori:0,av:0}, tb=$("righe"); tb.innerHTML="";
     j.righe.sort(function(a,b){ var o={"in corso":0,"non entrato":1,"consegnata":2}; return o[a.stato]-o[b.stato] || String(a.nome).localeCompare(b.nome); });
     j.righe.forEach(function(r){
@@ -192,7 +202,17 @@ function carica(){
 }
 
 $("fPw").addEventListener("submit",function(ev){ ev.preventDefault(); PW=$("pw").value; try{sessionStorage.setItem("ver-pw",PW);}catch(x){} $("pwErr").textContent=""; elenco().catch(errore); });
-$("selV").addEventListener("change",function(){ V=this.value; scegli(); });
+$("selV").addEventListener("change",function(){ V=this.value; tvMod=false; scegli(); });
+/* tempo della verifica: vale per chi entra; chi è in corso guadagna o perde la differenza */
+var DEF=60, tvMod=false;
+$("tempoverifica").addEventListener("input",function(){ tvMod=true; });
+function durata(min){
+  var testo=min===""?"Riportare il tempo della verifica al predefinito ("+DEF+" min)?":"Impostare il tempo della verifica a "+min+" minuti?";
+  if(!confirm(testo+"\n\nVale per chi entra da adesso; chi ha la verifica in corso guadagna (o perde) la differenza.")) return;
+  chiama("durata",{minuti:min}).then(function(j){ tvMod=false; $("tempoverifica").value=j.durata; carica(); }).catch(errore);
+}
+$("bDurata").addEventListener("click",function(){ var m=$("tempoverifica").value.trim(); if(m) durata(m); });
+$("bDurataDef").addEventListener("click",function(){ durata(""); });
 $("bTutti").addEventListener("click",function(){
   var b=this, m=Number($("minTutti").value);
   if(!(m>0)) return;
