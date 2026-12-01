@@ -76,6 +76,22 @@
       "laboratorio": "https://docs.google.com/spreadsheets/d/1TQtCZYwSEiQGUcxcBc4aHWxNic2281-i9Yd2hLHS65w/edit",
       "verifica": "TPSI/06.1-docker-5F",
       "note": "Versione di prova del flusso crea-uda. Voto di processo + verifica online a livelli. Cartella Classroom da aggiungere (campo carta)."
+    },
+    "TPSI/dati-vettori-4F": {
+      "titolo": "Dati e vettori in Angular",
+      "classe": "4F",
+      "materia": "TPSI",
+      "argomento": "Angular su StackBlitz: due componenti e imports (NG8001), proprietà con tipo e costruttore (TS2322), classe e istanze, interpolazione {{ }}, vettori (length, indici), @for con track nel DOM, componente figlio nel ciclo e @Input con [proprietà]; Git con branch e merge fast-forward. Quaderno con domande ● ◆ ★, prova finale Galvani Music Fest.",
+      "inizio": "2026-11-17",
+      "checkpoint": "S4 24/11",
+      "durata_min": 80,
+      "artefatto": "https://claude.ai/artifact/7B2sMmyPY8DPSHha3S3iKb",
+      "foglio": "1scSzH8WSc29n3yUhiCZ-HdB-ZGrPxh6MR5FBP5jWk6E",
+      "laboratorio": "https://docs.google.com/spreadsheets/d/1scSzH8WSc29n3yUhiCZ-HdB-ZGrPxh6MR5FBP5jWk6E/edit#gid=484723968",
+      "carta": "https://drive.google.com/drive/folders/1ZjqrRBx6pa7TR2OseGrou0G6J7vi3LvDkqUu6a3UiiOVOW54bYaDUa6x_1MFBwbsMBK2QsTa",
+      "revisione": "https://docs.google.com/document/d/1bLIZ9-jobc8iZiDzJYrcvWoopZpuciRHQhbj6fzOum4/edit",
+      "verifica": "TPSI/02.4-dati-vettori-4F",
+      "note": "Primo esempio del flusso in tre fasi: UDA → documento di revisione → artefatti. Un solo foglio correzioni (schede processo, criteri processo, griglia; le schede della verifica online si aggiungono quando la si crea). Verifica non ancora creata."
     }
   }
 }

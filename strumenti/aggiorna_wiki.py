@@ -30,17 +30,36 @@ def link(url, testo):
     return f"[{testo}]({url})" if url else "—"
 
 
-def voci(elenco):
-    """più link nella stessa cella, separati da ·"""
-    v = [f"[{t}]({u})" for u, t in elenco if u]
-    return " · ".join(v) if v else "—"
+def voci(elenco, sep="<br>"):
+    """più link nella stessa cella: un elenco puntato, ogni link con la sua icona.
+    Ogni voce è (url, "icona testo"); le voci senza url non compaiono."""
+    v = []
+    for u, t in elenco:
+        if not u: continue
+        icona, _, testo = t.partition(" ")
+        punto = "• " if sep == "<br>" else ""
+        v.append(f"{punto}{icona} [{testo}]({u})" if testo else f"{punto}[{t}]({u})")
+    return sep.join(v) if v else "—"
+
+
+def foglio_url(f, gid=None):
+    return f"https://docs.google.com/spreadsheets/d/{f}/edit" + (f"#gid={gid}" if gid is not None else "") if f else ""
 
 
 def studenti(sito, v, nome):
     f = v["foglio"]
-    return [(f"{sito}?v={f}", "verifica"),
-            (sito + "prepara.html?p=" + v["preparazione"] if v.get("preparazione") else "", "preparazione"),
-            (f"{sito}foglio.html?t={quote(nome + ' · ' + v.get('classe', ''))}", "foglio da stampare")]
+    return [(f"{sito}?v={f}", "✅ verifica"),
+            (sito + "prepara.html?p=" + v["preparazione"] if v.get("preparazione") else "", "📝 preparazione"),
+            (f"{sito}foglio.html?t={quote(nome + ' · ' + v.get('classe', ''))}", "🖨 foglio da stampare")]
+
+
+def docente(sito, f, extra=None):
+    """foglio correzioni (tutte le schede, anche processo e griglia) e pannello docente"""
+    return [(foglio_url(f), "📊 foglio correzioni"), (f"{sito}docente.html?v={f}" if f else "", "🎛 pannello")] + (extra or [])
+
+
+def lezione(art, lab, carta, etichetta_lab="registro del processo"):
+    return [(art, "🧪 esercitazione"), (lab, "📈 " + etichetta_lab), (carta, "📁 cartella Classroom")]
 
 
 def classroom(sito, v, nome):
@@ -49,8 +68,8 @@ def classroom(sito, v, nome):
            "ora": v.get("ora_verifica", ""), "min": str(v.get("durata_min", 60)),
            "livelli": "1" if v.get("livelli") else "", "aiuto": "1" if v.get("aiuto") else ""}
     q = "&".join(f"{k}={quote(str(x))}" for k, x in par.items() if x)
-    return [(f"{sito}classroom.html?tipo=esercitazione&{q}" if v.get("preparazione") else "", "📋 esercitazione"),
-            (f"{sito}classroom.html?tipo=verifica&{q}", "📋 verifica")]
+    return [(f"{sito}classroom.html?tipo=esercitazione&{q}" if v.get("preparazione") else "", "📋 testo esercitazione"),
+            (f"{sito}classroom.html?tipo=verifica&{q}", "📋 testo verifica")]
 
 
 def pagina_uda(C, sito):
@@ -66,13 +85,18 @@ def pagina_uda(C, sito):
             f"dal {u['inizio']}" if u.get("inizio") else "", f"checkpoint {u['checkpoint']}" if u.get("checkpoint") else "",
             f"verifica {u['data_verifica']}" if u.get("data_verifica") else ""] if x]
         if piano: R += ["- **Piano:** " + " · ".join(piano)]
-        R += [f"- **Lezione:** {voci([(u.get('artefatto'), 'artefatto (esercitazione guidata)')])}",
-              f"- **Processo:** {voci([(u.get('laboratorio'), 'registro del processo'), (u.get('carta'), 'cartella Classroom')])}"]
+        sep = " · "
+        R += [f"- **Lezione:** {voci(lezione(u.get('artefatto'), u.get('laboratorio'), u.get('carta')), sep)}"]
+        if u.get("revisione"): R += [f"- **Revisione:** {voci([(u['revisione'], '🔍 documento di revisione (esercizi e verifica)')], sep)}"]
         v = ver.get(u.get("verifica", ""))
         if v:
             nome = v.get("titolo", u["verifica"])
-            R += [f"- **Verifica:** {nome} · {voci([(f'{sito}docente.html?v={v['foglio']}', 'pannello')] + studenti(sito, v, nome))}",
-                  f"- **Classroom:** {voci(classroom(sito, v, nome))}"]
+            R += [f"- **Docente:** {voci(docente(sito, v['foglio']), sep)}",
+                  f"- **Studenti:** {nome} · {voci(studenti(sito, v, nome), sep)}",
+                  f"- **Classroom:** {voci(classroom(sito, v, nome), sep)}"]
+        else:
+            if u.get("foglio"): R += [f"- **Docente:** {voci([(foglio_url(u['foglio']), '📊 foglio correzioni')], sep)}"]
+            R += ["- **Verifica:** da creare (dopo la revisione)"]
         if u.get("note"): R += [f"- **Note:** {u['note']}"]
         R += [""]
     if len(R) <= 5: R += ["Nessuna UDA registrata."]
@@ -93,6 +117,11 @@ def main():
     for chiave, v in C.get("verifiche", {}).items():
         materia, _, cartella = chiave.partition("/")
         gruppi[(materia or "?", anno(v.get("classe")))].append((cartella, v))
+    # UDA la cui verifica non è ancora registrata: compaiono comunque, con quello che c'è
+    for chiave, u in C.get("uda", {}).items():
+        if u.get("verifica") in C.get("verifiche", {}): continue
+        materia = u.get("materia") or chiave.partition("/")[0]
+        gruppi[(materia or "?", anno(u.get("classe")))].append((chiave.partition("/")[2], {"_uda": u}))
 
     righe = [
         "# Registro verifiche",
@@ -107,8 +136,8 @@ def main():
         f"- Foglio \"Registro verifiche\": https://docs.google.com/spreadsheets/d/{C['registro_foglio']}/edit",
         f"- Cartella Drive \"Verifiche online\": https://drive.google.com/drive/folders/{C['drive_cartella_verifiche']}",
         "",
-        "Colonne: **Docente** (foglio correzioni, pannello) · **Studenti** (pagina della verifica, preparazione con simulazione, foglio da stampare) · "
-        "**Classroom** (testi pronti da copiare in Google Classroom) · **Lezione** (artefatto della lezione, lavoro in laboratorio, risposte su carta). "
+        "Colonne: **Docente** (📊 foglio correzioni, 🎛 pannello, 🔍 revisione) · **Studenti** (✅ verifica, 📝 preparazione con simulazione, 🖨 foglio da stampare) · "
+        "**Classroom** (📋 testi pronti da copiare in Google Classroom) · **Lezione** (🧪 esercitazione, 📈 laboratorio o registro del processo, 📁 cartella Classroom). "
         "La pianificazione delle unità didattiche è nella pagina [[UDA|UDA]].",
         "",
     ]
@@ -121,16 +150,25 @@ def main():
         corpo += [f"## {titolo}", "",
                   "| Data | Classe | Verifica | Docente | Studenti | Classroom | Lezione |",
                   "|---|---|---|---|---|---|---|"]
-        elenco = sorted(gruppi[(materia, a)], key=lambda x: (x[1].get("creata", ""), x[0]), reverse=True)
+        elenco = sorted(gruppi[(materia, a)], key=lambda x: (x[1].get("creata") or x[1].get("_uda", {}).get("data_verifica") or x[1].get("_uda", {}).get("inizio", ""), x[0]), reverse=True)
         for cartella, v in elenco:
+            if "_uda" in v:
+                u = v["_uda"]
+                nome = (u.get("titolo") or cartella).replace("|", "/") + " *(verifica da creare)*"
+                corpo.append(
+                    f"| {u.get('data_verifica') or 'inizio ' + u.get('inizio', '')} | {u.get('classe', '')} | {nome} "
+                    f"| {voci([(foglio_url(u.get('foglio')), '📊 foglio correzioni'), (u.get('revisione'), '🔍 revisione esercizi e verifica')])} "
+                    f"| — | — "
+                    f"| {voci(lezione(u.get('artefatto'), u.get('laboratorio'), u.get('carta')))} |")
+                continue
             f = v["foglio"]
             nome = (v.get("titolo") or cartella).replace("|", "/")
             corpo.append(
                 f"| {v.get('creata', '')} | {v.get('classe', '')} | {nome} "
-                f"| {voci([(f'https://docs.google.com/spreadsheets/d/{f}/edit', 'foglio correzioni'), (f'{sito}docente.html?v={f}', 'pannello')])} "
+                f"| {voci(docente(sito, f, [(v.get('revisione'), '🔍 revisione esercizi e verifica')]))} "
                 f"| {voci(studenti(sito, v, nome))} "
                 f"| {voci(classroom(sito, v, nome))} "
-                f"| {voci([(v.get('lezione'), 'artefatto'), (v.get('laboratorio'), 'laboratorio'), (v.get('carta'), 'risposte su carta')])} |")
+                f"| {voci(lezione(v.get('lezione'), v.get('laboratorio'), v.get('carta'), 'laboratorio'))} |")
         corpo.append("")
 
     testo = "\n".join(righe + indice + [""] + corpo)

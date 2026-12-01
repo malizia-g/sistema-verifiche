@@ -15,6 +15,7 @@ Sistema di Fabio (IIS Galvani): una sola pagina per gli studenti su GitHub Pages
   - Leggi prima `LEGGIMI.md` e `verifiche.config.json`: dentro ci sono gli ID del registro, le cartelle Drive per materia e l'URL del sito.
   - Esempio completo da imitare: la verifica della 5F, `ripassone-fullstack-5F (sorgenti con chiave, v3).zip` nella cartella Drive TPSI (la v3 è quella definitiva dopo la revisione del 29/11). Il suo `build.py` genera `domande.json` e `chiave.json` con tutti i tipi: contesto, `messaggi` a righe, `sequenze` a righe con `fig`, `riquadri` con `scelte`, crocette, aperte, livelli e aiuti. Scarica lo zip con Drive `download_file_content` ed estrailo in `verifiche/<MATERIA>/`.
 - **Sorgenti:** ogni verifica sta in `verifiche/<MATERIA>/<id-verifica>/` con `domande.json`, `chiave.json`, `studenti.csv`, `codici.csv` e `bigliettini.html`.
+- **Wiki:** la tabella del Registro la scrive `strumenti/aggiorna_wiki.py`: ogni cella è un elenco puntato con un link per riga e la sua icona (📊 foglio correzioni, 🎛 pannello, 🔍 revisione, ✅ verifica, 📝 preparazione, 🖨 foglio da stampare, 📋 testi Classroom, 🧪 esercitazione, 📈 laboratorio, 📁 cartella Classroom). Non scriverla a mano: aggiorna il config. Un campo nuovo del config va aggiunto anche nello script, con la sua icona.
 - **Sito:** GitHub Pages pubblicato dalla **radice** del repository; le pagine stanno in `docs/`. Il pannello docente è `docs/docente.html?v=<ID-foglio>` (senza `docs/` dà 404). Altre pagine: `docs/codice.html` (ritiro del codice con il QR), `docs/foglio.html?t=<titolo>` (foglio da stampare), `docs/prepara.html?p=<nome>` (preparazione alla verifica, contenuti in `docs/prepara/` generati da `preparazioni/<nome>/build.py`).
 - **Strumenti** (in `strumenti/`):
   - `valida.py` controlla domande e chiave;
@@ -29,8 +30,10 @@ Sistema di Fabio (IIS Galvani): una sola pagina per gli studenti su GitHub Pages
 
 Servono:
 - l'esercitazione o lezione di partenza, come file allegato, documento Drive o link;
-- materia (TPSI, SISTEMI, …), classe, durata in minuti (di solito 60);
+- materia (TPSI, SISTEMI, …), classe, durata in minuti (di solito **80**, cioè 1h20, salvo che Fabio decida diversamente);
 - l'elenco degli studenti (nome, classe).
+
+Se la verifica fa parte di un'UDA (skill crea-uda), la specifica è il **documento di revisione** approvato da Fabio (link nel campo `revisione` dell'UDA nel config): leggilo con `read_file_content` e `includeComments: true` e seguilo. Non creare la verifica se Fabio non l'ha ancora approvato.
 
 Se manca l'elenco degli studenti, chiedilo; nel frattempo puoi preparare domande e chiave. Leggi tutto il materiale, poi annota concetti chiave, procedure, comandi ed errori tipici degli studenti. Gli errori tipici serviranno come distrattori.
 
@@ -86,6 +89,13 @@ Scrivi `domande.json` (senza soluzioni) e `chiave.json` in `verifiche/<MATERIA>/
 
 Non scrivere le domande a mano con `update_values`: sono troppo lunghe e si rischiano errori di copia.
 
+**Caso «foglio dell'UDA».** Se l'UDA ha già il suo foglio correzioni (campo `foglio` nella sezione `uda` del config, con le schede `processo`, `criteri processo`, `griglia`), non creare un foglio nuovo: tutto deve stare in un unico file.
+1. Carica l'xlsx come al punto 3 ma con titolo `tmp verifica <id> (da cestinare)`: è un foglio temporaneo.
+2. Con Sheets `copy_sheet_to_another_spreadsheet` copia nel foglio dell'UDA, una alla volta, le schede `impostazioni`, `codici`, `domande`, `sessioni`, `risposte`, `eventi` (e `ritiri` se c'è).
+3. Rinomina le copie («Copia di domande» → `domande`, ecc.) con `updateSheetProperties`; mettile dopo `griglia`. Non toccare `processo`, `criteri processo` e `griglia`.
+4. Controlla come al punto 4, poi cestina il temporaneo con Drive `trash_file`.
+L'ID da registrare (punto 6) e da usare nel pannello è quello del foglio dell'UDA.
+
 ### 5b. Modificare la verifica dopo (revisione in tempo reale)
 
 Fabio spesso rivede la verifica con il codice di Prova Docente e chiede modifiche mentre la tiene aperta. Non creare un foglio nuovo (cambierebbero link e pannello): sostituisci solo la scheda `domande` del foglio esistente.
@@ -127,7 +137,7 @@ Non mettere mai nel repo `raccolta/`, `risultati/` o `raccolta.json`: ci sono i 
 - In alternativa ai bigliettini (o insieme): dal pannello, **Codici con il QR…** mostra un QR; ogni studente lo inquadra con il telefono, sceglie il nome, scrive il codice nelle caselle del **foglio della verifica** e consegna il telefono; poi entra dal computer con il codice del foglio. Un nome = un ritiro, un telefono = un codice; Prova Docente è in fondo all'elenco e si ritira sempre. Ricordalo a Fabio.
 - Foglio da stampare: `<sito>docs/foglio.html?t=<titolo>` (fronte: dati, codice, schema del contesto; retro: appunti; si consegna).
 - Preparazione per la classe (se l'hai fatta, vedi C): `<sito>docs/prepara.html?p=<nome>`.
-- Testi per Google Classroom: nella wiki, colonna **Classroom**, ci sono «📋 esercitazione» e «📋 verifica» (pagina `docs/classroom.html`: testo pronto con data, durata, link; Fabio lo modifica e preme Copia).
+- Testi per Google Classroom: nella wiki, colonna **Classroom**, ci sono «📋 testo esercitazione» e «📋 testo verifica» (pagina `docs/classroom.html`: testo pronto con data, durata, link; Fabio lo modifica e preme Copia).
 - Riepilogo: esercizi, punti, scenari, avvisi rimasti.
 - Il giorno della verifica: password, scegli la verifica, **Apri la verifica**; alla fine **Chiudi gli accessi**.
 - Ricordagli di provare prima con il codice di Prova Docente. Prima della verifica vera cancella le righe di Prova Docente da `sessioni` e `risposte`; puoi farlo tu con il connettore.
@@ -146,6 +156,7 @@ Non mettere mai nel repo `raccolta/`, `risultati/` o `raccolta.json`: ci sono i 
    Poi rilancia `correggi.py`.
 4. **Griglia di valutazione nel foglio della verifica.** `correggi.py` scrive `risultati/griglia.json`: una riga per studente, una colonna per esercizio, poi (se ci sono) i subtotali per livello ● ◆ ★ e «Spiegazioni chieste», poi Bonus, Malus, Totale (30), Voto, Note.
    Le spiegazioni chieste le legge dagli eventi `aiuto`: quella domanda vale al massimo punti − costo. In `aperte.csv` metti il valore pieno della risposta: il tetto lo applica lo script. Nelle note compare «spiegazione chiesta (max …)». Le note comprendono già gli errori delle domande chiuse e le tue note sulle aperte. Con il connettore Sheets crea (o svuota) la scheda **`griglia`** nel foglio della verifica e scrivi `griglia.json` da A1, così com'è; blocca la prima riga. Non toccare le altre schede.
+   **Se il foglio è quello di un'UDA** (la scheda `griglia` ha già il modello con le formule, intestazioni in riga 5): non svuotarla. Scrivi `griglia.json` in una scheda `correzione automatica`, poi copia nella `griglia` solo le colonne da compilare (scenario, punti di ogni esercizio, crocette giuste, aperte, chi ha aiutato, note), studente per studente cercando il nome; le colonne con le formule si calcolano da sole.
 5. **In chat:** il riepilogo dei voti, le aperte con punti e motivazione (Fabio può chiederti di cambiarli: aggiorna `aperte.csv`, rilancia, riscrivi la scheda), le coppie sospette e gli eventi da `report.html`, oppure "nessun segnale dai controlli".
 
    Le segnalazioni sono indizi da verificare, non prove.
