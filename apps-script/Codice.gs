@@ -99,7 +99,7 @@ const AZIONI = {
       const salv = leggi(ss, "risposte", cod);
       return {
         v: V.id, token: s.token, nome: st.nome, classe: st.classe, scenario: String(st.scenario || ""), seme: cod,
-        scadenza: Number(s.scadenza), ora_server: ora,
+        scadenza: Number(s.scadenza), ora_server: ora, inizio: Number(s.inizio),
         risposte: salv ? jsonDa(salv.risposte, {}) : {}, rientro: s.accessi > 1
       };
     });
@@ -311,14 +311,56 @@ const AZIONI = {
     });
   },
 
+  /* riapre una verifica consegnata: lo studente rientra con lo stesso codice (da qualsiasi computer) e ritrova le risposte */
+  riapri: function (d) {
+    controllaPassword(d);
+    const ss = apriRegistrata(d.v), cod = String(d.codice || "").trim().toUpperCase();
+    return conBlocco(function () {
+      const s = leggi(ss, "sessioni", cod), ora = adesso();
+      if (!s) return errore(404, "Lo studente non è ancora entrato.");
+      if (!vero(s.consegnata)) return { ok: true };
+      s.consegnata = false; s.ora_consegna = ""; s.sbloccato = true;
+      if (Number(s.scadenza) < ora + 5 * 60) s.scadenza = ora + 5 * 60;   // almeno 5 minuti; altri con «+5 min»
+      scrivi(ss, "sessioni", s);
+      const r = leggi(ss, "risposte", cod);
+      if (r) { r.stato = "riaperta"; r.automatica = ""; r.fuori_tempo = ""; scrivi(ss, "risposte", r); }
+      aggiungiEvento(ss, cod, "riaperta-dal-docente", "", "", "");
+      return { ok: true };
+    });
+  },
+
+  /* chiude la verifica di uno studente: valgono le risposte dell'ultimo salvataggio */
+  chiudi: function (d) {
+    controllaPassword(d);
+    const ss = apriRegistrata(d.v), cod = String(d.codice || "").trim().toUpperCase();
+    return conBlocco(function () {
+      const s = leggi(ss, "sessioni", cod), ora = adesso();
+      if (!s) return errore(404, "Lo studente non è ancora entrato.");
+      if (vero(s.consegnata)) return { ok: true };
+      const r = leggi(ss, "risposte", cod) || { codice: cod, versione: {}, risposte: {}, tempi: {} };
+      r.t = ora; r.stato = "consegnata"; r.automatica = true; r.fuori_tempo = "";
+      scrivi(ss, "risposte", r);
+      s.consegnata = true; s.ora_consegna = ora;
+      scrivi(ss, "sessioni", s);
+      aggiungiEvento(ss, cod, "chiusa-dal-docente", "", "valgono le risposte dell'ultimo salvataggio", "");
+      return { ok: true };
+    });
+  },
+
+  /* minuti in più a uno studente (codice) o a tutti quelli in corso (tutti: true) */
   tempo: function (d) {
     controllaPassword(d);
-    const ss = apriRegistrata(d.v);
+    const ss = apriRegistrata(d.v), min = Number(d.minuti || 5);
     return conBlocco(function () {
-      const cod = String(d.codice || "").toUpperCase(), s = leggi(ss, "sessioni", cod), min = Number(d.minuti || 5);
-      if (s) { s.scadenza = Math.max(Number(s.scadenza), adesso()) + min * 60; scrivi(ss, "sessioni", s); }
-      aggiungiEvento(ss, cod, "tempo-aggiunto", min, "", "");
-      return { ok: true };
+      const ora = adesso();
+      const lista = d.tutti ? tutte(ss, "sessioni").filter(function (s) { return !vero(s.consegnata); })
+                            : [leggi(ss, "sessioni", String(d.codice || "").trim().toUpperCase())].filter(Boolean);
+      lista.forEach(function (s) {
+        s.scadenza = Math.max(Number(s.scadenza), ora) + min * 60;
+        scrivi(ss, "sessioni", s);
+        aggiungiEvento(ss, s.codice, "tempo-aggiunto", min, d.tutti ? "a tutti" : "", "");
+      });
+      return { ok: true, studenti: lista.length };
     });
   },
 

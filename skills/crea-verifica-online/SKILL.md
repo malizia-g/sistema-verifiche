@@ -174,7 +174,7 @@ Quando Fabio la chiede: una pagina pubblica, senza tempo, con gli stessi tipi di
 
 ## Cose da sapere (decise con Fabio)
 
-- Il rientro con lo stesso codice è permesso sullo stesso computer (il pannello segnala «N accessi», la ricarica lascia l'evento `pagina-chiusa-o-ricaricata`); da un altro computer serve **Sblocca**. Per far ricominciare da zero uno studente (o «Prova Docente» dopo un test) c'è **Azzera**: cancella sessione e risposte, gli eventi restano.
+- Il rientro con lo stesso codice è permesso sullo stesso computer (il pannello segnala «N accessi», la ricarica lascia l'evento `pagina-chiusa-o-ricaricata`); da un altro computer serve **Sblocca**. Per far ricominciare da zero uno studente (o «Prova Docente» dopo un test) c'è **Azzera**: cancella sessione e risposte (anche la copia nel browser dello studente, che vale solo per la stessa sessione), gli eventi restano. **Chiudi** consegna al posto dello studente con l'ultimo salvataggio; **Riapri** lascia rientrare chi ha consegnato, con le sue risposte; **+5 min** per uno studente e **Aggiungi a tutti** (minuti a scelta) per tutti quelli in corso.
 - Fabio vuole controllare le pagine prima di darle alla classe: fai sempre uno screenshot delle parti nuove (Playwright è installabile con `pip install playwright && python -m playwright install chromium`).
 - Nei testi niente popup (`confirm`, `alert`): fanno uscire dallo schermo intero. Le conferme vanno dentro la pagina.
 

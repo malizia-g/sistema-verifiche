@@ -17,7 +17,7 @@ h1{margin:0 0 4px; font-size:24px}
 table{border-collapse:collapse; width:100%; font-size:14px}
 th,td{padding:7px 9px; border-bottom:1px solid var(--line); text-align:left; vertical-align:top; white-space:nowrap}
 th{font-size:12px; color:var(--muted); background:#f8f9fc; position:sticky; top:0}
-td.av{white-space:normal; color:var(--warn); font-weight:600}
+td.av{white-space:normal; min-width:240px; color:var(--warn); font-weight:600}
 .pill{font-size:12px; font-weight:700; padding:2px 8px; border-radius:999px; background:#eef0f6}
 .pill.ok{background:#dff3e4; color:var(--ok)} .pill.run{background:#e8e6ff; color:var(--accent)}
 .ev{font-weight:700; font-variant-numeric:tabular-nums} .ev.hi{color:var(--bad)}
@@ -72,13 +72,19 @@ code.link{background:#fff; border:1px solid var(--line); border-radius:6px; padd
     </div>
   </div>
 
+  <div class="barra" id="tutti">
+    <label for="minTutti">Tempo in più a tutti quelli in corso:</label>
+    <input id="minTutti" type="number" min="1" max="120" value="5" style="width:70px"> min
+    <button type="button" id="bTutti">Aggiungi a tutti</button>
+    <span class="note" id="stTutti"></span>
+  </div>
   <div class="riass" id="riass"></div>
   <div class="tw"><table>
-    <thead><tr><th>Codice</th><th>Studente</th><th>Classe</th><th>Scen.</th><th>Stato</th><th>Codice ritirato</th><th>Postazione / browser</th><th>Eventi</th><th>Ultimo salvataggio</th><th>Tempo</th><th>Segnalazioni</th><th></th></tr></thead>
+    <thead><tr><th>Codice</th><th>Studente</th><th>Classe</th><th>Scen.</th><th>Stato</th><th>Azioni</th><th>Codice ritirato</th><th>Postazione / browser</th><th>Eventi</th><th>Ultimo salvataggio</th><th>Tempo</th><th>Segnalazioni</th></tr></thead>
     <tbody id="righe"></tbody>
   </table></div>
   <p class="note">«Codici con il QR»: gli studenti inquadrano il QR con il telefono, scelgono il nome e ricevono il codice; lo scrivono su un foglio e ti consegnano il telefono. Ogni nome si ritira una volta sola e ogni telefono può ritirare un solo codice; i tentativi rifiutati finiscono negli eventi. Ogni volta che riapri il ritiro il QR cambia.</p>
-  <p class="note">«Eventi» conta uscite dalla finestra o dallo schermo intero, tentativi di copia/incolla e ricariche. «Sblocca» lascia rientrare uno studente con lo stesso codice da un altro computer, senza perdere le risposte. «Azzera» cancella sessione e risposte: lo studente (o «Prova Docente») ricomincia da zero con lo stesso codice. «Nessun segnale dai controlli» vuol dire che la pagina salva ma non manda più il segnale periodico: i controlli potrebbero essere stati disattivati.</p>
+  <p class="note">«Eventi» conta uscite dalla finestra o dallo schermo intero, tentativi di copia/incolla e ricariche. «Sblocca» lascia rientrare uno studente con lo stesso codice da un altro computer, senza perdere le risposte. «Chiudi» consegna al posto dello studente con le risposte dell'ultimo salvataggio. «Riapri» lascia rientrare chi ha già consegnato, con le sue risposte. «Azzera» cancella sessione e risposte: lo studente (o «Prova Docente») ricomincia da zero con lo stesso codice. I minuti in più valgono per chi ha la verifica in corso: chi entra dopo ha comunque il tempo pieno. «Nessun segnale dai controlli» vuol dire che la pagina salva ma non manda più il segnale periodico: i controlli potrebbero essere stati disattivati.</p>
 </div>
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
@@ -154,19 +160,31 @@ function carica(){
       tr.appendChild(mk("td", r.scadenza && r.stato==="in corso" ? Math.max(0,Math.round((r.scadenza-j.ora)/60))+" min" : ""));
       var av=mk("td",r.avvisi.join(" · ")); av.className="av"; tr.appendChild(av);
       var az=mk("td");
+      function bottone(testo,titolo,domanda,azione,extra){
+        var b=mk("button",testo); b.title=titolo; if(az.childNodes.length) b.style.marginLeft="4px";
+        b.onclick=function(){
+          if(domanda && !confirm(domanda)) return;
+          var x={codice:r.codice}; for(var k in extra) x[k]=extra[k];
+          b.disabled=true; chiama(azione,x).then(carica).catch(function(e){ b.disabled=false; errore(e); });
+        };
+        az.appendChild(b);
+      }
+      var chi=r.nome+" ("+r.codice+")";
       if(r.stato==="in corso"){
-        var b1=mk("button","+5 min"); b1.onclick=function(){ chiama("tempo",{codice:r.codice,minuti:5}).then(carica).catch(errore); }; az.appendChild(b1);
-        var b2=mk("button","Sblocca"); b2.style.marginLeft="4px"; b2.onclick=function(){ chiama("sblocca",{codice:r.codice}).then(carica).catch(errore); }; az.appendChild(b2);
+        bottone("+5 min","5 minuti in più a questo studente",null,"tempo",{minuti:5});
+        bottone("Sblocca","Lascia rientrare con lo stesso codice da un altro computer, senza perdere le risposte",null,"sblocca");
+        bottone("Chiudi","Consegna al posto dello studente: valgono le risposte dell'ultimo salvataggio",
+          "Chiudere la verifica di "+chi+"?\n\nValgono le risposte dell'ultimo salvataggio (ogni 45 secondi circa).","chiudi");
+      }
+      if(r.stato==="consegnata"){
+        bottone("Riapri","Lo studente rientra con lo stesso codice e ritrova le sue risposte",
+          "Riaprire la verifica di "+chi+"?\n\nRientra con lo stesso codice, da qualsiasi computer, e ritrova le sue risposte. Se il tempo era finito ha 5 minuti (puoi aggiungerne altri).","riapri");
       }
       if(r.stato!=="non entrato"){
-        var b3=mk("button","Azzera"); b3.style.marginLeft="4px"; b3.title="Cancella sessione e risposte: ricomincia da zero con lo stesso codice";
-        b3.onclick=function(){
-          if(!confirm("Azzerare la verifica di "+r.nome+" ("+r.codice+")?\n\nLe sue risposte vengono cancellate e potrà rientrare con lo stesso codice, da qualsiasi computer, con il tempo pieno. Gli eventi restano nello storico.")) return;
-          b3.disabled=true; chiama("azzera",{codice:r.codice}).then(carica).catch(errore);
-        };
-        az.appendChild(b3);
+        bottone("Azzera","Cancella sessione e risposte: ricomincia da zero con lo stesso codice",
+          "Azzerare la verifica di "+chi+"?\n\nLe sue risposte vengono cancellate e potrà rientrare con lo stesso codice, da qualsiasi computer, con il tempo pieno. Gli eventi restano nello storico.","azzera");
       }
-      tr.appendChild(az); tb.appendChild(tr);
+      tr.insertBefore(az, st.nextSibling); tb.appendChild(tr);
     });
     var ri=$("riass"); ri.innerHTML="";
     [["Consegnate",n.cons+" / "+n.tot],["In corso",n.corso],["Non entrati",n.fuori],["Con segnalazioni",n.av]].forEach(function(x){ var d=mk("div"); d.appendChild(mk("b",String(x[1]))); d.appendChild(mk("span",x[0])); ri.appendChild(d); });
@@ -175,6 +193,14 @@ function carica(){
 
 $("fPw").addEventListener("submit",function(ev){ ev.preventDefault(); PW=$("pw").value; try{sessionStorage.setItem("ver-pw",PW);}catch(x){} $("pwErr").textContent=""; elenco().catch(errore); });
 $("selV").addEventListener("change",function(){ V=this.value; scegli(); });
+$("bTutti").addEventListener("click",function(){
+  var b=this, m=Number($("minTutti").value);
+  if(!(m>0)) return;
+  if(!confirm("Aggiungere "+m+" minuti a tutti gli studenti con la verifica in corso?")) return;
+  b.disabled=true;
+  chiama("tempo",{tutti:true,minuti:m}).then(function(j){ $("stTutti").textContent="+"+m+" min a "+(j.studenti!==undefined?j.studenti:"tutti")+" studenti alle "+hhmm(Date.now()/1000); carica(); })
+    .catch(errore).then(function(){ b.disabled=false; });
+});
 $("bAggiorna").addEventListener("click",function(){ elenco().catch(errore); });
 $("bEsporta").addEventListener("click",function(){
   var b=this; b.disabled=true;

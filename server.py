@@ -139,7 +139,7 @@ def accesso():
         salvate = leggi_json(os.path.join(RAC, "salvataggi", cod + ".json"), {}).get("risposte", {})
         return jsonify(token=s["token"], nome=st.get("nome", ""), classe=st.get("classe", ""),
                        scenario=st.get("scenario", ""), seme=st.get("seme") or cod,
-                       scadenza=s["scadenza"], ora_server=ora(), risposte=salvate, rientro=s["accessi"] > 1)
+                       scadenza=s["scadenza"], ora_server=ora(), inizio=s["inizio"], risposte=salvate, rientro=s["accessi"] > 1)
 
 @app.get("/api/domande")
 def domande():
@@ -271,15 +271,58 @@ def azzera():
                                         "dettaglio": ("era consegnata" if s.get("consegnata") else "era in corso") if s else ""})
     return jsonify(ok=True)
 
+@app.post("/api/docente/riapri")
+def riapri():
+    """Riapre una verifica consegnata: lo studente rientra con lo stesso codice e ritrova le risposte."""
+    if not docente_ok(): return chiedi_password()
+    cod = str((request.get_json(silent=True) or {}).get("codice", "")).strip().upper()
+    with LOCK:
+        s = SESS.get(cod)
+        if not s: return jsonify(errore="Lo studente non è ancora entrato."), 404
+        if s.get("consegnata"):
+            f = os.path.join(RAC, "consegne", cod + ".json")
+            c = leggi_json(f, None)
+            if c:   # le risposte consegnate diventano l'ultimo salvataggio; la consegna resta come archivio
+                scrivi_json(os.path.join(RAC, "salvataggi", cod + ".json"),
+                            {"codice": cod, "t": ora(), "versione": c.get("versione"), "risposte": c.get("risposte", {}), "tempi": c.get("tempi", {})})
+                os.replace(f, f + f".riaperto-{int(ora())}")
+            s["consegnata"] = False; s.pop("ora_consegna", None); s["sbloccato"] = True
+            s["scadenza"] = max(s["scadenza"], ora() + 5 * 60)   # almeno 5 minuti; altri con «+5 min»
+            salva_stato()
+            aggiungi_riga("eventi.jsonl", {"t": ora(), "codice": cod, "tipo": "riaperta-dal-docente"})
+    return jsonify(ok=True)
+
+@app.post("/api/docente/chiudi")
+def chiudi():
+    """Chiude la verifica di uno studente: valgono le risposte dell'ultimo salvataggio."""
+    if not docente_ok(): return chiedi_password()
+    cod = str((request.get_json(silent=True) or {}).get("codice", "")).strip().upper()
+    with LOCK:
+        s = SESS.get(cod)
+        if not s: return jsonify(errore="Lo studente non è ancora entrato."), 404
+        if not s.get("consegnata"):
+            salv = leggi_json(os.path.join(RAC, "salvataggi", cod + ".json"), {})
+            rec = {"codice": cod, "t": ora(), "automatica": True, "chiusa_dal_docente": True, "versione": salv.get("versione"),
+                   "risposte": salv.get("risposte", {}), "tempi": salv.get("tempi", {}), "inizio": s["inizio"]}
+            scrivi_json(os.path.join(RAC, "consegne", cod + ".json"), rec)
+            s["consegnata"] = True; s["ora_consegna"] = rec["t"]
+            salva_stato()
+            aggiungi_riga("eventi.jsonl", {"t": ora(), "codice": cod, "tipo": "chiusa-dal-docente"})
+    return jsonify(ok=True)
+
 @app.post("/api/docente/tempo")
 def tempo():
+    """Minuti in più a uno studente (codice) o a tutti quelli in corso (tutti: true)."""
     if not docente_ok(): return chiedi_password()
     d = request.get_json(silent=True) or {}
-    cod = str(d.get("codice", "")).upper(); minuti = float(d.get("minuti", 5))
+    cod = str(d.get("codice", "")).strip().upper(); minuti = float(d.get("minuti", 5))
     with LOCK:
-        if cod in SESS: SESS[cod]["scadenza"] = max(SESS[cod]["scadenza"], ora()) + minuti * 60; salva_stato()
-        aggiungi_riga("eventi.jsonl", {"t": ora(), "codice": cod, "tipo": "tempo-aggiunto", "durata": minuti})
-    return jsonify(ok=True)
+        lista = [c for c, s in SESS.items() if not s.get("consegnata")] if d.get("tutti") else [c for c in [cod] if c in SESS]
+        for c in lista:
+            SESS[c]["scadenza"] = max(SESS[c]["scadenza"], ora()) + minuti * 60
+            aggiungi_riga("eventi.jsonl", {"t": ora(), "codice": c, "tipo": "tempo-aggiunto", "durata": minuti, "dettaglio": "a tutti" if d.get("tutti") else ""})
+        salva_stato()
+    return jsonify(ok=True, studenti=len(lista))
 
 def ip_locali():
     ips = set()
