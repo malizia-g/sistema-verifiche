@@ -143,19 +143,20 @@ const AZIONI = {
     });
   },
 
-  /* "Chiedi spiegazione": il testo semplificato lo manda solo il server, e la richiesta resta negli eventi (costa punti) */
+  /* "Domanda più facile" (o "Chiedi spiegazione" nelle verifiche vecchie): la manda solo il server, e la richiesta resta negli eventi (costa punti) */
   aiuto: function (d) {
     const S = sessione(d), st = leggi(S.ss, "codici", S.codice);
     const P = personale(domandeDi(S.ss, S.v), S.codice, st && st.scenario, true);
     const e = (P.esercizi || []).filter(function (x) { return x.id === d.es; })[0];
     const q = e && (e.coppie || []).map(function (c) { return c[0]; }).filter(function (x) { return x.id === d.q; })[0];
-    if (!q || !q.aiuto) return errore(404, "Per questa domanda non c'è una spiegazione.");
+    if (!q || !q.aiuto) return errore(404, "Per questa domanda non c'è una domanda più facile.");
     return conBlocco(function () {
       const s2 = leggi(S.ss, "sessioni", S.codice);
       if (vero(s2.consegnata)) return errore(409, "Verifica già consegnata.");
       aggiungiEvento(S.ss, S.codice, "aiuto", q.aiuto.costo || "", d.es + "." + d.q, d.dispositivo);
       s2.eventi = Number(s2.eventi || 0) + 1;
       scrivi(S.ss, "sessioni", s2);
+      if (q.aiuto.facile) return { facile: q.aiuto.facile, costo: q.aiuto.costo || 0 };   // la domanda sostitutiva (senza soluzione: sta in chiave.json)
       return { t: q.aiuto.t || "", togli: q.aiuto.togli || [], costo: q.aiuto.costo || 0 };
     });
   },
@@ -457,8 +458,8 @@ function personale(D, cod, scenario, completo) {
   }
   (P.esercizi || []).forEach(function (e) {
     if (e.coppie) e.coppie = e.coppie.map(function (c, k) { return [c[numero(cod + "|" + e.id + "|" + k) % c.length]]; });
-    if (!completo) (e.coppie || []).forEach(function (c) {   // allo studente arriva solo il costo dell'aiuto, non il testo
-      c.forEach(function (q) { if (q.aiuto) q.aiuto = { costo: q.aiuto.costo || 0 }; });
+    if (!completo) (e.coppie || []).forEach(function (c) {   // allo studente arriva solo il costo dell'aiuto (e se è una domanda facile), non il contenuto
+      c.forEach(function (q) { if (q.aiuto) q.aiuto = q.aiuto.facile ? { costo: q.aiuto.costo || 0, tipo: "facile" } : { costo: q.aiuto.costo || 0 }; });
     });
   });
   return P;

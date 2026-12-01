@@ -120,17 +120,23 @@ Per ognuna dà il foglio Google (risposte e correzione), il pannello docente e l
 - **Al massimo 6 opzioni per menu.** In `sequenze` e `messaggi` un passaggio può avere `"righe": [[id, …], …]`: una riga per ogni comando/messaggio, ognuna con le sue opzioni (la giusta + distrattori, massimo 6). In chiave il passaggio ha `"righe": [id giusto (o lista di id accettati), …]`; ogni riga giusta vale punti ÷ righe. Nei `messaggi` la casella sta sulla freccia, che si disegna appena lo studente sceglie. Nei `riquadri`, `"scelte": {"1": [id, …], …}` limita le opzioni di ogni riquadro.
 - Negli stati di `sequenze` il campo facoltativo `"fig"` mostra uno schema (SVG inline), per esempio il grafo dei commit.
 
-## Livelli e «Chiedi spiegazione»
+## Livelli e «Domanda più facile»
 
 Nel `domande.json` ogni esercizio può avere `"livello": "base" | "medio" | "difficile"` (● ◆ ★). Di solito: ● 21 punti (fino al 7), ◆ 3 punti (fino all'8), ★ 6 punti (fino al 10). La griglia di correzione ha un subtotale per livello.
 
-Una domanda di crocette o aperte può avere un aiuto:
+Una domanda di crocette o aperte può avere una **domanda più facile** che la sostituisce: stesso concetto, tipo diverso, risposta chiusa.
 
 ```json
-"aiuto": {"t": "spiegazione che semplifica la domanda", "togli": ["<id opzione sbagliata>", "…"], "costo": 0.5}
+"aiuto": {"costo": 1, "facile": {"tipo": "completa", "t": "Il proxy nel sito di %ctx%. Completa la frase.",
+          "testo": "Il proxy lo fa girare [[1]]; il browser manda la richiesta alla porta [[2]]…",
+          "buchi": {"1": [{"id": "o1a2b", "t": "ng serve"}, {"id": "o3c4d", "t": "Flask"}], "2": […]}}}
 ```
 
-Lo studente vede il pulsante **Chiedi spiegazione** con il costo. Il testo lo manda solo il server, quando lo studente lo chiede (prima non è nella pagina), e la richiesta resta negli eventi (`aiuto`, con `es.domanda`). Nelle crocette `togli` nasconde le opzioni sbagliate indicate. In correzione quella domanda vale al massimo i suoi punti meno il costo; la griglia ha la colonna «Spiegazioni chieste» e una nota per ogni domanda.
+oppure `"facile": {"tipo": "crocetta", "t": "…", "opzioni": [{"id": …, "t": …}, …]}`. Le soluzioni stanno solo in `chiave.json`, nell'esercizio: `"facili": {"<id domanda>": {"1": "o1a2b", …}}` (o l'id dell'opzione giusta per la crocetta).
+
+Lo studente vede il pulsante **Passa a una domanda più facile** con quanto vale. Se conferma, il server gli manda la domanda facile (prima non è nella pagina) e registra l'evento `aiuto` (`es.domanda`); la domanda originale sparisce e non si torna indietro. Le risposte vanno in `risposte.<es>._facile`. In correzione `correggi.py` corregge la facile con `facili`: vale al massimo punti − costo, e nelle «completa» ogni buco giusto vale una parte uguale (anche per le aperte: niente `aperte.csv`). La griglia ha la colonna «Domande facili» e una nota per ogni domanda.
+
+Il vecchio formato `{"t": "spiegazione", "togli": [...], "costo": …}` («Chiedi spiegazione») funziona ancora, ma `valida.py` dà un avviso.
 
 ## Preparazione alla verifica
 

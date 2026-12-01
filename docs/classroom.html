@@ -37,7 +37,7 @@ textarea{width:100%; min-height:380px; font:14px/1.55 "Segoe UI",sans-serif; pad
     </div>
     <div class="spunte">
       <label><input type="checkbox" id="fLiv"> verifica a livelli ● ◆ ★</label>
-      <label><input type="checkbox" id="fAiuto"> «Chiedi spiegazione»</label>
+      <label><input type="checkbox" id="fAiuto"> «Domanda più facile»</label>
       <label><input type="checkbox" id="fQr" checked> codice con il QR</label>
       <label><input type="checkbox" id="fFoglio" checked> foglio da consegnare</label>
     </div>
@@ -83,11 +83,11 @@ function testo(){
     R.push("Come si svolge");
     if($("fQr").checked) R.push("• Il codice di accesso lo ritirate inquadrando il QR con il telefono: lo scrivete sul foglio della verifica e consegnate il telefono al professore.");
     else R.push("• Il codice di accesso è sul bigliettino che vi do in classe.");
-    if($("fFoglio").checked) R.push("• Sul foglio che vi do scrivete nome, classe e codice e disegnate lo schema del contesto della verifica (pezzi, porte, tabelle, API, frecce). Il retro è per gli appunti. Il foglio si consegna.");
+    if($("fFoglio").checked) R.push("• Prima di cominciare, sul foglio che vi do scrivete nome, classe e codice e schematizzate il contesto della verifica (pezzi, porte, tabelle, API, frecce), così durante la verifica guardate lo schema e non dovete andare su e giù per la pagina. Chi non fa lo schema perde 3 punti. Il retro è per gli appunti. Il foglio si consegna.");
     R.push("• La verifica si apre a schermo intero: non uscite e non cambiate finestra (le uscite vengono registrate). Copia e incolla sono disattivati.");
     R.push("• Le risposte si salvano da sole; allo scadere del tempo la verifica si consegna automaticamente.");
     if($("fLiv").checked) R.push("• Livelli: ● base 21 punti (fino al 7), ◆ intermedie 3 punti (fino all'8), ★ avanzate 6 punti (fino al 10). Voto = punti ÷ 3.");
-    if($("fAiuto").checked) R.push("• Sulle domande ◆ e ★ potete premere «Chiedi spiegazione»: la domanda diventa più facile ma vale meno, e il professore lo vede.");
+    if($("fAiuto").checked) R.push("• Sulle domande ◆ e ★ potete passare a una «domanda più facile» sullo stesso argomento, a risposta chiusa: vale la metà, non si torna indietro e il professore lo vede.");
     R.push("");
     R.push("Portate: una penna. Il telefono si consegna.");
     if(P){ R.push(""); R.push("Per prepararvi: "+prep+" (con la simulazione a tempo)."); }

@@ -7,8 +7,10 @@ Uso:
 
 Legge domande.json, chiave.json, codici.csv e la cartella raccolta/.
 Le domande chiuse (sequenze, riquadri, crocette) le corregge da solo.
-"Chiedi spiegazione": se lo studente ha chiesto la spiegazione di una domanda (evento "aiuto" registrato dal server),
-quella domanda vale al massimo i suoi punti meno il costo dell'aiuto (scritto in domande.json, "aiuto": {"costo": …}).
+"Domanda più facile": se lo studente l'ha chiesta (evento "aiuto" registrato dal server) e in chiave.json c'è la soluzione
+("facili": {id domanda: id opzione | {buco: id opzione}}), si corregge la domanda facile e vale al massimo i punti meno il costo
+(domande.json, "aiuto": {"costo": …, "facile": {…}}); nelle "completa" ogni buco giusto vale una parte uguale.
+Verifiche vecchie ("Chiedi spiegazione" con testo): la domanda originale vale al massimo i suoi punti meno il costo.
 Livelli: se gli esercizi hanno "livello" (base, medio, difficile), la griglia ha anche i subtotali ●, ◆, ★.
 Le aperte, i bonus e i malus si scrivono in risultati/aperte.csv, colonne:
   codice, nome, d1, d2, d3 (punti delle domande aperte), bonus, malus, note
@@ -105,6 +107,20 @@ def main():
         tetto = max(0.0, maxp - costo_aiuto.get((eid, qid), 0)); d["aiuti"] += 1
         d["note"].append(f"{etichetta}: spiegazione chiesta (max {fmt(tetto)}/{fmt(maxp)})")
         return min(v, tetto)
+    def voto_facile(cod, eid, qid, r, k, ppd, d, etichetta):
+        """Domanda facile chiesta e corretta in chiave: restituisce i punti, altrimenti None."""
+        kf = (k.get("facili") or {}).get(qid)
+        if kf is None or (eid, qid) not in aiuti[cod]: return None
+        a = (r.get("_facile") or {}).get(qid); tetto = max(0.0, ppd - costo_aiuto.get((eid, qid), 0)); d["aiuti"] += 1
+        if isinstance(kf, dict):
+            giusti = sum(1 for b, ok in kf.items() if isinstance(a, dict) and a.get(b) == ok); v = round(tetto * giusti / len(kf), 2)
+            dato = f"{giusti}/{len(kf)} buchi giusti"
+        else:
+            v = tetto if a == kf else 0.0; dato = "risposta data" if a else "vuota"
+        if a and v < tetto: d["errori"].add((eid, qid, "facile", json.dumps(a, sort_keys=True)))
+        d["note"].append(f"{etichetta}: domanda facile, {fmt(v)}/{fmt(tetto)} (la domanda intera valeva {fmt(ppd)})")
+        d["righe"].append((f"{eid} {qid} (facile)", v, tetto, dato, ""))
+        return v
     sub = lambda s, P: re.sub(r"%(\w+)%", lambda m: str(P.get(m.group(1), m.group(0))), s)
     risultati, dett = [], {}
     for cod, st in COD.items():
@@ -154,6 +170,8 @@ def main():
             elif k["tipo"] == "crocette":
                 s_es = 0; ppd = k.get("punti_per_domanda", 1)
                 for i, qid in enumerate((Vv.get("scelte") or {}).get(eid, [])):
+                    vf = voto_facile(cod, eid, qid, r, k, ppd, d, f"{nome_es[eid]} d{i+1}")
+                    if vf is not None: s_es += vf; row[f"{eid} d{i+1}"] = vf; continue
                     a = r.get(qid, ""); v = ppd if a == k["risposte"].get(qid) else 0
                     v = con_aiuto(cod, eid, qid, v, ppd, d, f"{nome_es[eid]} d{i+1}"); s_es += v; row[f"{eid} d{i+1}"] = v
                     d["righe"].append((f"{eid} d{i+1} ({qid})", v, ppd, "risposta data" if a else "vuota", ""))
@@ -162,6 +180,8 @@ def main():
             elif k["tipo"] == "aperte":
                 s_es = 0; ap = aperte_p.get(cod, {}); ppd = k.get("punti_per_domanda", 2)
                 for i, qid in enumerate((Vv.get("scelte") or {}).get(eid, [])):
+                    vf = voto_facile(cod, eid, qid, r, k, ppd, d, f"{nome_es[eid]} d{i+1}")
+                    if vf is not None: s_es += vf; row[f"{eid} d{i+1}"] = vf; continue   # domanda facile: corretta da sola, niente aperte.csv
                     pt = ap.get(f"d{i+1}", "")
                     try: v = float(str(pt).replace(",", "."))
                     except ValueError: v = ""; da_correggere = True
@@ -230,7 +250,7 @@ def main():
     liv = [x for x in liv if x[2]]
     intest = ["Studente", "Classe"] + [f"{nome_es[e['id']]} {e.get('titolo', '')} ({fmt(e.get('punti', ''))})".replace(" ()", "") for e in es_k] + \
              [f"{simb} {l} ({fmt(tot)})" for l, simb, tot in liv] + \
-             (["Spiegazioni chieste"] if costo_aiuto else []) + ["Bonus", "Malus", "Totale (30)", "Voto", "Note"]
+             (["Domande facili"] if costo_aiuto else []) + ["Bonus", "Malus", "Totale (30)", "Voto", "Note"]
     griglia = [intest]
     for r in sorted(risultati, key=lambda r: r["nome"]):
         c = r["codice"]

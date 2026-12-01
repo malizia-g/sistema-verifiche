@@ -77,7 +77,7 @@ def personale(cod, scenario, completo=False):
         if not completo:   # allo studente arriva solo il costo dell'aiuto, non il testo
             for c in e.get("coppie", []):
                 for q in c:
-                    if q.get("aiuto"): q["aiuto"] = {"costo": q["aiuto"].get("costo", 0)}
+                    if q.get("aiuto"): q["aiuto"] = {"costo": q["aiuto"].get("costo", 0), **({"tipo": "facile"} if q["aiuto"].get("facile") else {})}
     return P
 
 # --- stato delle sessioni (persistito, così un riavvio del server non perde niente) ---
@@ -176,12 +176,12 @@ def evento():
 
 @app.post("/api/aiuto")
 def aiuto():
-    """«Chiedi spiegazione»: manda il testo semplificato e registra la richiesta (la domanda vale meno)."""
+    """«Domanda più facile» (o «Chiedi spiegazione»): manda la domanda sostitutiva e registra la richiesta (la domanda vale meno)."""
     cod, s, dati = sessione_da_token()
     P = personale(cod, CODICI[cod].get("scenario"), completo=True)
     e = next((x for x in P.get("esercizi", []) if x["id"] == dati.get("es")), None)
     q = next((c[0] for c in (e or {}).get("coppie", []) if c[0]["id"] == dati.get("q")), None)
-    if not q or not q.get("aiuto"): return jsonify(errore="Per questa domanda non c'è una spiegazione."), 404
+    if not q or not q.get("aiuto"): return jsonify(errore="Per questa domanda non c'è una domanda più facile."), 404
     with LOCK:
         if s.get("consegnata"): return jsonify(errore="Verifica già consegnata."), 409
         a = q["aiuto"]
@@ -189,6 +189,7 @@ def aiuto():
                                         "durata": a.get("costo", 0), "dettaglio": f"{e['id']}.{q['id']}"})
         s["eventi"] = s.get("eventi", 0) + 1
         salva_stato()
+    if a.get("facile"): return jsonify(facile=a["facile"], costo=a.get("costo", 0))   # domanda sostitutiva, senza soluzione
     return jsonify(t=a.get("t", ""), togli=a.get("togli", []), costo=a.get("costo", 0))
 
 @app.post("/api/consegna")

@@ -61,6 +61,11 @@ pre.code select{font-size:13px; border:2px dashed var(--accent); max-width:100%}
 .btn-aiuto{margin:6px 0; font:600 13px var(--body); padding:6px 10px; border-radius:8px; border:1.5px dashed var(--accent); background:transparent; color:var(--accent); cursor:pointer}
 .aiuto{margin:8px 0; padding:8px 12px; border-left:4px solid var(--accent2); background:var(--soft); border-radius:0 8px 8px 0; font-size:14.5px}
 .aiuto .h{display:block; font-weight:700; font-size:12px; letter-spacing:.04em; text-transform:uppercase; color:var(--accent2)}
+.facile .ft{margin:4px 0 8px; font-weight:600}
+.facile label{display:block; margin:3px 0}
+.facile .frase{line-height:2.2}
+.facile .frase select{margin:0 3px; max-width:100%}
+.sostituita{display:none!important}
 textarea{width:100%; min-height:140px; font:15px/1.5 var(--body); padding:10px; border:1.5px solid var(--line); border-radius:10px; resize:vertical}
 :not(pre)>code{background:var(--codebg); padding:1px 5px; border-radius:5px; font-size:.92em}
 .overlay{position:fixed; inset:0; background:rgba(10,14,30,.82); z-index:50; display:grid; place-items:center; padding:16px}
@@ -401,7 +406,9 @@ function crocette(box,e,R,r){
     var lab={};
     mescola(q.opzioni,r).forEach(function(o){ var l=mk("label"); var inp=mk("input"); inp.type="radio"; inp.name="q-"+q.id; inp.value=o.id; inp.id="r-"+q.id+"-"+o.id; inp.checked=R[q.id]===o.id;
       inp.addEventListener("change",function(){ R[q.id]=o.id; segna(e.id+"."+q.id); }); l.appendChild(inp); var s=mk("span"); s.innerHTML=sub(o.t,false); l.appendChild(s); d.appendChild(l); lab[o.id]=l; });
-    aiuto(d,e,q,R,function(a){ (a.togli||[]).forEach(function(id){ if(lab[id]){ lab[id].hidden=true; if(R[q.id]===id){ delete R[q.id]; lab[id].querySelector("input").checked=false; } } }); });
+    aiuto(d,e,q,R,function(a){
+      if(a.facile){ Object.keys(lab).forEach(function(id){ lab[id].classList.add("sostituita"); }); t.classList.add("sostituita"); delete R[q.id]; return; }
+      (a.togli||[]).forEach(function(id){ if(lab[id]){ lab[id].hidden=true; if(R[q.id]===id){ delete R[q.id]; lab[id].querySelector("input").checked=false; } } }); }, e.punti_per_domanda||1);
     card.appendChild(d); });
 }
 /* Es. tipo "aperte" */
@@ -409,32 +416,61 @@ function aperte(box,e,R,r){
   var scelte=e.coppie.map(function(c){ return c[Math.floor(r()*c.length)]; });
   S.versione.scelte[e.id]=scelte.map(function(q){return q.id;});
   scelte.forEach(function(q,i){ var d=mk("div","card"); d.style.marginBottom="10px"; var t=mk("div"); t.style.fontWeight="600"; t.innerHTML=(i+1)+". "+sub(q.t,false)+(q.punti?" <span class='note'>("+q.punti+" punti)</span>":""); d.appendChild(t);
-    aiuto(d,e,q,R);
     var ta=mk("textarea"); ta.id="ta-"+q.id; ta.setAttribute("aria-label","Risposta alla domanda "+(i+1)); ta.value=R[q.id]||""; ta.spellcheck=false;
-    ta.addEventListener("input",function(){ R[q.id]=ta.value; segna(e.id+"."+q.id); }); d.appendChild(ta); box.appendChild(d); });
+    ta.addEventListener("input",function(){ R[q.id]=ta.value; segna(e.id+"."+q.id); });
+    aiuto(d,e,q,R,function(a){ if(a.facile){ ta.classList.add("sostituita"); t.classList.add("sostituita"); delete R[q.id]; } }, q.punti||e.punti_per_domanda||2);
+    d.insertBefore(ta, d.querySelector(".btn-aiuto")||d.querySelector(".aiuto")||null); box.appendChild(d); });
 }
 
-/* "Chiedi spiegazione": solo sulle domande che la prevedono. Il testo arriva dal server, che registra la richiesta:
-   la domanda da quel momento vale meno (il costo è scritto sul pulsante). */
-function aiuto(d,e,q,R,dopo){
+/* "Domanda più facile" (o, nelle verifiche vecchie, "Chiedi spiegazione"): solo sulle domande che la prevedono.
+   La domanda facile arriva dal server, che registra la richiesta: da quel momento la domanda vale meno.
+   Non si torna indietro: la domanda originale sparisce e si risponde a quella facile. */
+function aiuto(d,e,q,R,dopo,punti){
   if(!q.aiuto) return;
-  var A=R._aiuto=R._aiuto||{}, box=mk("div","aiuto"), costo=String(q.aiuto.costo||0).replace(".",",");
-  function mostra(a){ box.innerHTML=""; box.appendChild(mk("div","h","Spiegazione")); var x=mk("div"); x.innerHTML=sub(a.t||"",false); box.appendChild(x); if(dopo) dopo(a); }
+  var A=R._aiuto=R._aiuto||{}, box=mk("div","aiuto"), costo=Number(q.aiuto.costo||0), nuova=q.aiuto.tipo==="facile";
+  var vale=String(Math.max(0,(punti||0)-costo)).replace(".",","), meno=String(costo).replace(".",",");
+  function mostra(a){
+    box.innerHTML="";
+    if(a.facile){ box.classList.add("facile"); box.appendChild(mk("div","h","Domanda più facile · vale "+vale+(vale==="1"?" punto":" punti"))); facile(box,e,q,R,a.facile); }
+    else { box.appendChild(mk("div","h","Spiegazione")); var x=mk("div"); x.innerHTML=sub(a.t||"",false); box.appendChild(x); }
+    if(dopo) dopo(a);
+  }
   if(A[q.id]){ mostra(A[q.id]); d.appendChild(box); return; }
-  var bt=mk("button","btn-aiuto","💡 Chiedi spiegazione (questa domanda vale "+costo+" punti in meno)"); bt.type="button";
+  var bt=mk("button","btn-aiuto", nuova ? "🪜 Passa a una domanda più facile (vale "+vale+" invece di "+String(punti).replace(".",",")+")" : "💡 Chiedi spiegazione (questa domanda vale "+meno+" punti in meno)"); bt.type="button";
   /* conferma dentro la pagina (un popup farebbe perdere lo schermo intero e il focus) */
   var cf=mk("div","conf"); cf.hidden=true;
-  cf.appendChild(mk("span",null,"La domanda diventa più facile ma vale "+costo+" punti in meno, e il professore lo vede. Confermi?"));
-  var si=mk("button","btn primary","Sì, mostra la spiegazione"); si.type="button"; var no=mk("button","btn","No, torno alla domanda"); no.type="button";
+  cf.appendChild(mk("span",null, nuova ? "Al posto di questa domanda ne avrai una più facile sullo stesso argomento, che vale "+vale+". Non puoi tornare indietro, e il professore lo vede. Confermi?"
+                                       : "La domanda diventa più facile ma vale "+meno+" punti in meno, e il professore lo vede. Confermi?"));
+  var si=mk("button","btn primary", nuova ? "Sì, dammi la domanda facile" : "Sì, mostra la spiegazione"); si.type="button"; var no=mk("button","btn","No, torno alla domanda"); no.type="button";
   cf.appendChild(si); cf.appendChild(no);
   bt.addEventListener("click",function(){ bt.hidden=true; cf.hidden=false; si.focus(); });
   no.addEventListener("click",function(){ cf.hidden=true; bt.hidden=false; bt.focus(); });
   si.addEventListener("click",function(){
     si.disabled=true; no.disabled=true;
-    api("/api/aiuto",{token:S.token,es:e.id,q:q.id}).then(function(a){ A[q.id]={t:a.t,togli:a.togli||[]}; bt.remove(); cf.remove(); mostra(A[q.id]); d.appendChild(box); segna(e.id+"."+q.id); })
-      .catch(function(x){ si.disabled=false; no.disabled=false; alertBox(x.message||"Spiegazione non disponibile."); });
+    api("/api/aiuto",{token:S.token,es:e.id,q:q.id}).then(function(a){ A[q.id]=a.facile?{facile:a.facile}:{t:a.t,togli:a.togli||[]}; bt.remove(); cf.remove(); mostra(A[q.id]); d.appendChild(box); segna(e.id+"."+q.id); })
+      .catch(function(x){ si.disabled=false; no.disabled=false; alertBox(x.message||"Domanda facile non disponibile."); });
   });
   d.appendChild(bt); d.appendChild(cf);
+}
+/* la domanda facile: "crocetta" (una risposta) o "completa" (frase con buchi, un menu per buco).
+   Le risposte vanno in R._facile[id domanda]: crocetta = id opzione, completa = {buco: id opzione} */
+function facile(box,e,q,R,f){
+  var F=R._facile=R._facile||{}, r=rng(String(S.seme)+"|"+q.id);
+  if(f.t){ var t=mk("div","ft"); t.innerHTML=sub(f.t,false); box.appendChild(t); }
+  if(f.tipo==="crocetta"){
+    mescola(f.opzioni,r).forEach(function(o){ var l=mk("label"), inp=mk("input"); inp.type="radio"; inp.name="f-"+q.id; inp.value=o.id; inp.checked=F[q.id]===o.id;
+      inp.addEventListener("change",function(){ F[q.id]=o.id; segna(e.id+"."+q.id+"~f"); }); l.appendChild(inp); var sp=mk("span"); sp.innerHTML=sub(o.t,false); l.appendChild(sp); box.appendChild(l); });
+    return;
+  }
+  var cur=F[q.id]=(F[q.id]&&typeof F[q.id]==="object")?F[q.id]:{}, fr=mk("div","frase");
+  sub(f.testo,true).split(/\[\[(\w+)\]\]/).forEach(function(x,i){
+    if(i%2===0){ var sp=mk("span"); sp.innerHTML=x; fr.appendChild(sp); return; }
+    var sel=mk("select"); sel.setAttribute("aria-label","Buco "+x); var o0=mk("option",null,"[ "+x+" ] scegli…"); o0.value=""; sel.appendChild(o0);
+    mescola((f.buchi||{})[x]||[],r).forEach(function(o){ var op=mk("option",null,sub(o.t).replace(/<[^>]+>/g,"")); op.value=o.id; sel.appendChild(op); });
+    sel.value=cur[x]||""; sel.addEventListener("change",function(){ cur[x]=sel.value; segna(e.id+"."+q.id+"~f"); });
+    fr.appendChild(sel);
+  });
+  box.appendChild(fr);
 }
 
 /* ---- salvataggio ---- */
@@ -454,7 +490,9 @@ function tick(){ if(S.consegnata) return; var s=Math.max(0,Math.floor(resta())),
 function mancanti(){ var n=0; D.esercizi.forEach(function(e){ var R=S.risposte[e.id]||{};
   if(e.tipo==="sequenze"||e.tipo==="messaggi") e.passaggi.forEach(function(p){ if(p.righe) p.righe.forEach(function(x,k){ if(!(R[p.id]||[])[k]) n++; }); }), e.passaggi.filter(function(p){return !p.righe;}).forEach(function(p){ if(!(R[p.id]||[]).length) n++; });
   else if(e.tipo==="riquadri") e.file.forEach(function(f){ (f.codice.match(/\[\[(\w+)\]\]/g)||[]).forEach(function(x){ if(!R[x.slice(2,-2)]) n++; }); });
-  else (S.versione.scelte[e.id]||[]).forEach(function(id){ if(!R[id]) n++; }); }); return n; }
+  else (S.versione.scelte[e.id]||[]).forEach(function(id){ var F=(R._facile||{})[id];
+    if(F!==undefined){ if(typeof F==="object"){ var b=((((R._aiuto||{})[id]||{}).facile||{}).testo||"").match(/\[\[(\w+)\]\]/g)||[]; b.forEach(function(x){ if(!F[x.slice(2,-2)]) n++; }); } else if(!F) n++; }
+    else if(!R[id]) n++; }); }); return n; }
 $("tConsegna").addEventListener("click",function(){ var n=mancanti(); $("cTesto").textContent= n ? "Hai ancora "+n+" risposte vuote." : "Hai risposto a tutto."; $("oConferma").hidden=false; });
 $("cNo").addEventListener("click",function(){ $("oConferma").hidden=true; });
 $("cSi").addEventListener("click",function(){ consegna(false); });

@@ -112,8 +112,32 @@ def main():
                     a = q.get("aiuto")
                     if a is not None:
                         pq = q.get("punti") or e.get("punti_per_domanda") or k.get("punti_per_domanda") or 0
-                        if not a.get("t"): E(f"{d2}: aiuto senza testo")
-                        segnaposti(a.get("t"), d2 + " (aiuto)")
+                        f = a.get("facile")
+                        if f is not None:   # domanda facile sostitutiva
+                            segnaposti(f.get("t", ""), d2 + " (facile)")
+                            kf = (k.get("facili") or {}).get(qid)
+                            if kf is None: E(f"{d2}: manca in chiave la soluzione della domanda facile (\"facili\")")
+                            if f.get("tipo") == "crocetta":
+                                fo = [o["id"] for o in f.get("opzioni", [])]
+                                if len(fo) < 2: E(f"{d2} (facile): servono almeno 2 opzioni")
+                                if kf is not None and kf not in fo: E(f"{d2} (facile): la risposta in chiave non è tra le opzioni")
+                                for o in f.get("opzioni", []): segnaposti(o.get("t"), d2 + " (facile)")
+                            elif f.get("tipo") == "completa":
+                                buchi = re.findall(r"\[\[(\w+)\]\]", f.get("testo", "")); segnaposti(f.get("testo"), d2 + " (facile)")
+                                if not buchi: E(f"{d2} (facile): il testo non ha buchi [[n]]")
+                                if set(buchi) != set((f.get("buchi") or {})): E(f"{d2} (facile): «buchi» deve avere le opzioni di ogni [[n]] del testo")
+                                for b, ops in (f.get("buchi") or {}).items():
+                                    oi = [o["id"] for o in ops]
+                                    if len(oi) < 2: E(f"{d2} (facile) buco {b}: servono almeno 2 opzioni")
+                                    if len(oi) > 6: E(f"{d2} (facile) buco {b}: {len(oi)} opzioni (massimo 6)")
+                                    if isinstance(kf, dict) and kf.get(b) not in oi: E(f"{d2} (facile) buco {b}: la risposta in chiave non è tra le opzioni")
+                                    for o in ops: segnaposti(o.get("t"), d2 + " (facile)")
+                            else: E(f"{d2}: la domanda facile deve essere \"crocetta\" o \"completa\"")
+                            if a.get("togli"): A(f"{d2}: con la domanda facile «togli» non serve più")
+                        else:
+                            A(f"{d2}: aiuto vecchio stile (spiegazione + opzioni tolte): meglio una domanda facile sostitutiva")
+                            if not a.get("t"): E(f"{d2}: aiuto senza testo")
+                            segnaposti(a.get("t"), d2 + " (aiuto)")
                         if not (0 < float(a.get("costo", 0)) < float(pq or 1e9)): E(f"{d2}: il costo dell'aiuto deve essere tra 0 e i punti della domanda ({pq})")
                     if e["tipo"] == "crocette":
                         ops = q.get("opzioni", [])
