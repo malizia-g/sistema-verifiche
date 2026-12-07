@@ -214,3 +214,4 @@ Non esiste un connettore Classroom: le consegne si leggono con il foglio **Conse
 - Per un foglio nuovo: Estensioni → Apps Script, incolla lo script, aggiungi il servizio «Google Classroom API» (Servizi → +), salva e ricarica.
 - Uso: menu **Classroom** → 1. carica i corsi → scegli il corso (B4) → 2. carica i compiti → scegli il compito (B5) → 3. scarica le consegne.
 - La scheda `consegne` ha una riga per studente: stato, ritardo, ultima consegna, link (StackBlitz, GitHub…), file Drive, voto. I dati restano nel foglio: non vanno nel repository.
+- Per controllare il codice consegnato: `python strumenti/leggi_stackblitz.py <link StackBlitz> …` stampa proprietario, ultimo salvataggio e i file di `src/` con la data di modifica (`--codice` mostra il contenuto, `--out /tmp/progetti` li salva). I link `stackblitz.com/~/github.com/…` e i repository GitHub si controllano con `gh api repos/<utente>/<repo>/commits`.
