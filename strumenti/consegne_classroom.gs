@@ -88,7 +88,14 @@ function scaricaConsegne() {
   if (!idCorso) return;
   const idCompito = idScelto_(CELLA_COMPITO, COMPITI, 'il compito');
   if (!idCompito) return;
+  const s = foglioScelta_();
+  const righe = leggiConsegne_(idCorso, idCompito);
+  scriviConsegne_(s.getRange(CELLA_CORSO).getValue() + ' — ' + s.getRange(CELLA_COMPITO).getValue(), righe);
+  SpreadsheetApp.getActive().toast('Consegne scaricate: ' + righe.length + ' studenti.', 'Classroom', 6);
+}
 
+// Una riga per studente del corso: {studente, email, stato, ritardo, ultimaConsegna, voto, link:[{testo,url}], file:[{testo,url,id}]}
+function leggiConsegne_(idCorso, idCompito) {
   const studenti = tutte_(t => {
     const r = Classroom.Courses.Students.list(idCorso, { pageSize: 100, pageToken: t });
     return [r.students, r.nextPageToken];
@@ -100,49 +107,46 @@ function scaricaConsegne() {
   const perStudente = {};
   consegne.forEach(c => { perStudente[c.userId] = c; });
 
-  const tz = Session.getScriptTimeZone();
-  const data = ts => ts ? Utilities.formatDate(new Date(ts), tz, 'dd/MM/yyyy HH:mm') : '';
-
   studenti.sort((a, b) => nomeStudente_(a).localeCompare(nomeStudente_(b), 'it'));
-  const righe = studenti.map(st => {
+  return studenti.map(st => {
     const c = perStudente[st.userId] || {};
     const allegati = (c.assignmentSubmission && c.assignmentSubmission.attachments) || [];
     const link = [], file = [];
     allegati.forEach(a => {
       if (a.link) link.push({ testo: a.link.title || a.link.url, url: a.link.url });
-      else if (a.driveFile) file.push({ testo: a.driveFile.title || 'file', url: a.driveFile.alternateLink });
+      else if (a.driveFile) file.push({ testo: a.driveFile.title || 'file', url: a.driveFile.alternateLink, id: a.driveFile.id });
       else if (a.youTubeVideo) link.push({ testo: a.youTubeVideo.title || 'video', url: a.youTubeVideo.alternateLink });
       else if (a.form) link.push({ testo: a.form.title || 'modulo', url: a.form.formUrl });
     });
     return {
-      valori: [
-        nomeStudente_(st),
-        (st.profile && st.profile.emailAddress) || '',
-        STATI[c.state] || c.state || 'nessuna consegna',
-        c.late ? 'sì' : '',
-        data(ultimaConsegna_(c)),
-        '', '',
-        c.assignedGrade !== undefined ? c.assignedGrade : '',
-        link.length,
-        file.length
-      ],
+      studente: nomeStudente_(st),
+      email: (st.profile && st.profile.emailAddress) || '',
+      stato: STATI[c.state] || c.state || 'nessuna consegna',
+      ritardo: !!c.late,
+      ultimaConsegna: dataIt_(ultimaConsegna_(c)),
+      voto: c.assignedGrade !== undefined ? c.assignedGrade : '',
       link: link,
       file: file
     };
   });
+}
 
+function dataIt_(ts) {
+  return ts ? Utilities.formatDate(new Date(ts), Session.getScriptTimeZone(), 'dd/MM/yyyy HH:mm') : '';
+}
+
+function scriviConsegne_(titolo, righe) {
   const ss = SpreadsheetApp.getActive();
   const sh = ss.getSheetByName(CONSEGNE) || ss.insertSheet(CONSEGNE);
   sh.clear();
-  const corso = foglioScelta_().getRange(CELLA_CORSO).getValue();
-  const compito = foglioScelta_().getRange(CELLA_COMPITO).getValue();
-  sh.getRange(1, 1).setValue(corso + ' — ' + compito).setFontWeight('bold').setFontSize(13);
-  sh.getRange(2, 1).setValue('Scaricato il ' + data(new Date()) + ' · ' + righe.length + ' studenti · ' +
-    righe.filter(r => r.valori[2] === 'consegnato' || r.valori[2] === 'restituito').length + ' consegne');
+  sh.getRange(1, 1).setValue(titolo).setFontWeight('bold').setFontSize(13);
+  sh.getRange(2, 1).setValue('Scaricato il ' + dataIt_(new Date()) + ' · ' + righe.length + ' studenti · ' +
+    righe.filter(r => r.stato === 'consegnato' || r.stato === 'restituito').length + ' consegne');
   const intest = ['Studente', 'Email', 'Stato', 'In ritardo', 'Ultima consegna', 'Link', 'File', 'Voto', 'N. link', 'N. file'];
   sh.getRange(3, 1, 1, intest.length).setValues([intest]).setFontWeight('bold').setBackground('#e3eafc');
   if (righe.length) {
-    sh.getRange(4, 1, righe.length, intest.length).setValues(righe.map(r => r.valori));
+    sh.getRange(4, 1, righe.length, intest.length).setValues(righe.map(r =>
+      [r.studente, r.email, r.stato, r.ritardo ? 'sì' : '', r.ultimaConsegna, '', '', r.voto, r.link.length, r.file.length]));
     sh.getRange(4, 6, righe.length, 1).setRichTextValues(righe.map(r => [testoConLink_(r.link)]));
     sh.getRange(4, 7, righe.length, 1).setRichTextValues(righe.map(r => [testoConLink_(r.file)]));
     sh.getRange(4, 1, righe.length, intest.length).setVerticalAlignment('top');
@@ -154,8 +158,6 @@ function scaricaConsegne() {
   sh.setColumnWidth(2, 240);
   sh.setColumnWidths(3, 3, 120);
   sh.setColumnWidths(6, 2, 320);
-  ss.setActiveSheet(sh);
-  ss.toast('Consegne scaricate: ' + righe.length + ' studenti.', 'Classroom', 6);
 }
 
 function nomeStudente_(st) {
@@ -240,4 +242,103 @@ function testoConLink_(voci) {
     pos += v.testo.length + 1;
   });
   return b.build();
+}
+
+// ---------- API JSON (web app) ----------
+//
+// POST <url /exec> con corpo JSON {"token": "...", "azione": "...", ...}. Risponde sempre in JSON.
+//   {"azione":"corsi"}                                    → corsi attivi in cui sei docente
+//   {"azione":"compiti", "corso":"4E"}                    → compiti del corso
+//   {"azione":"studenti", "corso":"4E"}                   → elenco studenti
+//   {"azione":"consegne", "corso":"4E", "compito":"Angular - Avvio", "scrivi":true}
+//                                                         → consegne; con "scrivi" aggiorna anche la scheda «consegne»
+// "corso" e "compito" sono l'ID oppure un pezzo del nome (senza maiuscole/minuscole); se il pezzo
+// corrisponde a più voci la risposta dà l'errore con l'elenco, da cui scegliere l'ID.
+// Il token sta nella cella B1 della scheda nascosta «_api» del foglio: senza token giusto non risponde.
+
+function doPost(e) {
+  let req;
+  try { req = JSON.parse((e && e.postData && e.postData.contents) || '{}'); }
+  catch (err) { return json_({ ok: false, errore: 'JSON non valido' }); }
+  return rispondi_(req);
+}
+
+function doGet(e) {
+  return rispondi_((e && e.parameter) || {});
+}
+
+function rispondi_(req) {
+  try {
+    const atteso = tokenApi_();
+    if (!atteso || req.token !== atteso) return json_({ ok: false, errore: 'token mancante o sbagliato' });
+    switch (req.azione) {
+      case 'corsi':
+        return json_({ ok: true, corsi: corsi_().map(c => ({ id: c.id, nome: etichettaCorso_(c), link: c.alternateLink })) });
+      case 'compiti': {
+        const corso = trovaCorso_(req.corso);
+        return json_({ ok: true, corso: corso, compiti: compiti_(corso.id) });
+      }
+      case 'studenti': {
+        const corso = trovaCorso_(req.corso);
+        const st = tutte_(t => {
+          const r = Classroom.Courses.Students.list(corso.id, { pageSize: 100, pageToken: t });
+          return [r.students, r.nextPageToken];
+        });
+        return json_({ ok: true, corso: corso, studenti: st.map(s => ({ studente: nomeStudente_(s), email: (s.profile && s.profile.emailAddress) || '' }))
+          .sort((a, b) => a.studente.localeCompare(b.studente, 'it')) });
+      }
+      case 'consegne': {
+        const corso = trovaCorso_(req.corso);
+        const compito = trova_(compiti_(corso.id), req.compito, 'compito', c => c.titolo);
+        const righe = leggiConsegne_(corso.id, compito.id);
+        if (req.scrivi) scriviConsegne_(corso.nome + ' — ' + compito.titolo, righe);
+        return json_({ ok: true, corso: corso, compito: compito, scaricato: dataIt_(new Date()), consegne: righe });
+      }
+      default:
+        return json_({ ok: false, errore: 'azione sconosciuta: usa corsi, compiti, studenti o consegne' });
+    }
+  } catch (err) {
+    return json_({ ok: false, errore: String(err && err.message || err) });
+  }
+}
+
+function corsi_() {
+  return tutte_(t => {
+    const r = Classroom.Courses.list({ teacherId: 'me', courseStates: ['ACTIVE'], pageSize: 100, pageToken: t });
+    return [r.courses, r.nextPageToken];
+  });
+}
+
+function trovaCorso_(chiave) {
+  const c = trova_(corsi_(), chiave, 'corso', c => etichettaCorso_(c));
+  return { id: c.id, nome: etichettaCorso_(c) };
+}
+
+function compiti_(idCorso) {
+  return tutte_(t => {
+    const r = Classroom.Courses.CourseWork.list(idCorso, { pageSize: 100, pageToken: t, orderBy: 'updateTime desc' });
+    return [r.courseWork, r.nextPageToken];
+  }).map(w => ({ id: w.id, titolo: w.title, creato: dataIt_(w.creationTime), link: w.alternateLink || '' }));
+}
+
+function trova_(elenco, chiave, cosa, nome) {
+  if (!chiave) throw new Error('manca «' + cosa + '»');
+  const k = String(chiave).toLowerCase();
+  const perId = elenco.filter(x => String(x.id) === String(chiave));
+  if (perId.length) return perId[0];
+  const esatti = elenco.filter(x => nome(x).toLowerCase() === k);
+  if (esatti.length === 1) return esatti[0];
+  const trovati = elenco.filter(x => nome(x).toLowerCase().indexOf(k) >= 0);
+  if (trovati.length === 1) return trovati[0];
+  if (!trovati.length) throw new Error('nessun ' + cosa + ' contiene «' + chiave + '»');
+  throw new Error('più di un ' + cosa + ' contiene «' + chiave + '»: ' + trovati.map(x => nome(x) + ' [' + x.id + ']').join('; '));
+}
+
+function tokenApi_() {
+  const sh = SpreadsheetApp.getActive().getSheetByName('_api');
+  return sh ? String(sh.getRange('B1').getValue() || '').trim() : '';
+}
+
+function json_(o) {
+  return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
 }
