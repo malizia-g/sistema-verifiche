@@ -224,7 +224,7 @@ def main():
                 if e["tipo"] != "aperte": continue
                 for qid, ta in (ra.get(e["id"]) or {}).items():
                     tb = (rb.get(e["id"]) or {}).get(qid)
-                    if tb:
+                    if isinstance(ta, str) and isinstance(tb, str) and tb:  # le facili (dict) non sono testi
                         A, B = parole(ta), parole(tb)
                         if len(A) >= 8 and len(B) >= 8 and len(A & B) / len(A | B) >= .6: simili.append(qid)
             if len(comuni) >= 3 or simili:
