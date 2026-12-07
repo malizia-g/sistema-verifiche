@@ -105,6 +105,7 @@ Invoca la skill **crea-verifica-online** (parte A per la verifica, parte C per l
 Nel repository (`verifiche.config.json`):
 
 - nella sezione `"uda"`: `"<MATERIA>/<id-uda>": {titolo, classe, materia, argomento, ore, ore_settimana, inizio, checkpoint, data_verifica, durata_min (80), artefatto, foglio: "<ID foglio correzioni>", laboratorio: "<link alla scheda processo, …/edit#gid=…>", carta, revisione: "<link al documento di revisione>", verifica: "<MATERIA>/<id-verifica>", note}`;
+- UDA **senza verifica** (solo voto di processo): niente campo `verifica`, metti `"senza_verifica": true`; la wiki scrive «senza verifica» invece di «verifica da creare». Il foglio correzioni ha solo `processo` e `criteri processo`.
 - nella verifica (fase 3): `"foglio"` = lo **stesso** ID del foglio correzioni, poi `"lezione"`, `"laboratorio"`, `"carta"`, `"revisione"`, `"preparazione"`, `"data_verifica"`, `"durata_min"`, `"livelli"`, `"aiuto"`.
 
 Commit e push del config: il workflow *Aggiorna wiki* riscrive le pagine **UDA** e **Registro verifiche**. Controlla che il run sia verde (`gh run list --workflow wiki.yml -L 1`).

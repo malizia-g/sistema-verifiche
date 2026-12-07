@@ -96,7 +96,7 @@ def pagina_uda(C, sito):
                   f"- **Classroom:** {voci(classroom(sito, v, nome), sep)}"]
         else:
             if u.get("foglio"): R += [f"- **Docente:** {voci([(foglio_url(u['foglio']), '📊 foglio correzioni')], sep)}"]
-            R += ["- **Verifica:** da creare (dopo la revisione)"]
+            R += ["- **Verifica:** nessuna (solo voto di processo)" if u.get("senza_verifica") else "- **Verifica:** da creare (dopo la revisione)"]
         if u.get("note"): R += [f"- **Note:** {u['note']}"]
         R += [""]
     if len(R) <= 5: R += ["Nessuna UDA registrata."]
@@ -154,7 +154,7 @@ def main():
         for cartella, v in elenco:
             if "_uda" in v:
                 u = v["_uda"]
-                nome = (u.get("titolo") or cartella).replace("|", "/") + " *(verifica da creare)*"
+                nome = (u.get("titolo") or cartella).replace("|", "/") + (" *(senza verifica)*" if u.get("senza_verifica") else " *(verifica da creare)*")
                 corpo.append(
                     f"| {u.get('data_verifica') or 'inizio ' + u.get('inizio', '')} | {u.get('classe', '')} | {nome} "
                     f"| {voci([(foglio_url(u.get('foglio')), '📊 foglio correzioni'), (u.get('revisione'), '🔍 revisione esercizi e verifica')])} "

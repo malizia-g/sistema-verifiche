@@ -92,6 +92,20 @@
       "revisione": "https://docs.google.com/document/d/1bLIZ9-jobc8iZiDzJYrcvWoopZpuciRHQhbj6fzOum4/edit",
       "verifica": "TPSI/02.4-dati-vettori-4F",
       "note": "Primo esempio del flusso in tre fasi: UDA → documento di revisione → artefatti. Un solo foglio correzioni (schede processo, criteri processo, griglia; le schede della verifica online si aggiungono quando la si crea). Verifica non ancora creata."
+    },
+    "TPSI/codespace-componenti-4E": {
+      "titolo": "Codespace e componenti",
+      "classe": "4E",
+      "materia": "TPSI",
+      "argomento": "Angular 22 dal progetto vuoto al primo albero di componenti: Codespace o StackBlitz, `ng new` e `ng serve`, `index.html` e `<app-root>`, `ng g c`, decoratore e `imports`, interpolazione `{{ }}`, stile incapsulato, albero di 4 componenti (esercizio finale S7). Quaderno con domande ● ◆ ★.",
+      "ore": 8,
+      "inizio": "2026-11-24",
+      "artefatto": "https://claude.ai/artifact/SdvFfswv8mGLpVPPbvmrRW",
+      "foglio": "1rniAgNbPsGgWBJfaBSIKQ--zjhcdpJMPg8V0U1FIWcE",
+      "laboratorio": "https://docs.google.com/spreadsheets/d/1rniAgNbPsGgWBJfaBSIKQ--zjhcdpJMPg8V0U1FIWcE/edit#gid=0",
+      "carta": "https://drive.google.com/drive/folders/1Db8mQOmhqXhDcnykBkiOdgY-ye3bsT5PlSjPTx69DamXyNBWvIPd3sS1StaN0RT4jnyabgp6",
+      "senza_verifica": true,
+      "note": "Lezioni 0.0.0.1 e 0.0.1 + esercitazione 00.1.2. Nessuna verifica online: voto di processo (registro del processo) + esercizio finale S7 + test 00.1.1 su Moduli Google."
     }
   }
 }
