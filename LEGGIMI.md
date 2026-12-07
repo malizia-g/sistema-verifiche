@@ -210,6 +210,7 @@ Gli studenti aprono `http://IP-DEL-DOCENTE:5000`; il pannello è su `http://loca
 
 Non esiste un connettore Classroom: le consegne si leggono con il foglio **Consegne Classroom** (nel Drive del docente) e lo script `strumenti/consegne_classroom.gs`.
 
-- Installazione, una volta: nel foglio Estensioni → Apps Script, incolla lo script, aggiungi il servizio «Google Classroom API» (Servizi → +), salva e ricarica.
+- Il foglio esiste già (ID `1HvY5GYgTBKtUlumdlwrzcJZbL5kSup7sJrypzdLGX7I`) con lo script collegato (ID `1IdaqjXyQk_gGORKbVRMCcmLLIctXtk3M4I9fvv1GBvSM80UKvShHA_mI`). Per aggiornarlo: copia `strumenti/consegne_classroom.gs` come `Codice.gs` in una cartella con `.clasp.json` (`{"scriptId":"<ID script>","rootDir":"."}`) e un `appsscript.json` che abiliti il servizio avanzato Classroom (`enabledAdvancedServices`: `Classroom`, `classroom`, `v1`), poi `clasp push --force`.
+- Per un foglio nuovo: Estensioni → Apps Script, incolla lo script, aggiungi il servizio «Google Classroom API» (Servizi → +), salva e ricarica.
 - Uso: menu **Classroom** → 1. carica i corsi → scegli il corso (B4) → 2. carica i compiti → scegli il compito (B5) → 3. scarica le consegne.
 - La scheda `consegne` ha una riga per studente: stato, ritardo, ultima consegna, link (StackBlitz, GitHub…), file Drive, voto. I dati restano nel foglio: non vanno nel repository.
