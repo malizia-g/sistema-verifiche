@@ -205,3 +205,11 @@ Gli studenti aprono `http://IP-DEL-DOCENTE:5000`; il pannello è su `http://loca
 | Cambiare finestra o scheda, uscire dallo schermo intero, copiare | Registrato con la durata (non impedito) |
 | Disattivare i controlli dalla console | Il pannello segnala «nessun segnale dai controlli» |
 | **Telefono, secondo monitor, assistenti IA nel browser** | **Non rilevabili**: servono telefoni consegnati, giro tra i banchi, Safe Exam Browser |
+
+## Consegne da Classroom
+
+Non esiste un connettore Classroom: le consegne si leggono con il foglio **Consegne Classroom** (nel Drive del docente) e lo script `strumenti/consegne_classroom.gs`.
+
+- Installazione, una volta: nel foglio Estensioni → Apps Script, incolla lo script, aggiungi il servizio «Google Classroom API» (Servizi → +), salva e ricarica.
+- Uso: menu **Classroom** → 1. carica i corsi → scegli il corso (B4) → 2. carica i compiti → scegli il compito (B5) → 3. scarica le consegne.
+- La scheda `consegne` ha una riga per studente: stato, ritardo, ultima consegna, link (StackBlitz, GitHub…), file Drive, voto. I dati restano nel foglio: non vanno nel repository.
