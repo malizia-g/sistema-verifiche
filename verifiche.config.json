@@ -38,6 +38,19 @@
       "durata_min": 60,
       "livelli": true,
       "aiuto": true
+    },
+    "TPSI/02.4-dati-vettori-4F": {
+      "foglio": "1scSzH8WSc29n3yUhiCZ-HdB-ZGrPxh6MR5FBP5jWk6E",
+      "classe": "4F",
+      "titolo": "02.4 Dati e vettori in Angular",
+      "creata": "2026-12-07",
+      "laboratorio": "https://docs.google.com/spreadsheets/d/1scSzH8WSc29n3yUhiCZ-HdB-ZGrPxh6MR5FBP5jWk6E/edit#gid=484723968",
+      "carta": "https://drive.google.com/drive/folders/1pcTMslLz7tqp0xRFxmb7ykT9qkf_3slp4K2NVZJfTWy9g4iui0lMparyFhyIbxRZ8IJ75m5f",
+      "lezione": "https://claude.ai/artifact/7B2sMmyPY8DPSHha3S3iKb",
+      "data_verifica": "2026-12-09",
+      "durata_min": 70,
+      "livelli": true,
+      "aiuto": true
     }
   },
   "uda": {
@@ -78,14 +91,15 @@
       "argomento": "Angular su StackBlitz: due componenti e imports (NG8001), proprietà con tipo e costruttore (TS2322), classe e istanze, interpolazione {{ }}, vettori (length, indici), @for con track nel DOM, componente figlio nel ciclo e @Input con [proprietà]; Git con branch e merge fast-forward. Quaderno con domande ● ◆ ★, prova finale Galvani Music Fest.",
       "inizio": "2026-11-17",
       "checkpoint": "S4 24/11",
-      "durata_min": 80,
+      "durata_min": 70,
       "artefatto": "https://claude.ai/artifact/7B2sMmyPY8DPSHha3S3iKb",
       "foglio": "1scSzH8WSc29n3yUhiCZ-HdB-ZGrPxh6MR5FBP5jWk6E",
       "laboratorio": "https://docs.google.com/spreadsheets/d/1scSzH8WSc29n3yUhiCZ-HdB-ZGrPxh6MR5FBP5jWk6E/edit#gid=484723968",
       "carta": "https://drive.google.com/drive/folders/1pcTMslLz7tqp0xRFxmb7ykT9qkf_3slp4K2NVZJfTWy9g4iui0lMparyFhyIbxRZ8IJ75m5f",
       "revisione": "https://docs.google.com/document/d/1bLIZ9-jobc8iZiDzJYrcvWoopZpuciRHQhbj6fzOum4/edit",
       "verifica": "TPSI/02.4-dati-vettori-4F",
-      "note": "Primo esempio del flusso in tre fasi: UDA → documento di revisione → artefatti. Un solo foglio correzioni (schede processo, criteri processo, griglia; le schede della verifica online si aggiungono quando la si crea). Verifica non ancora creata."
+      "note": "Primo esempio del flusso in tre fasi: UDA → documento di revisione → artefatti. Un solo foglio correzioni (schede processo, criteri processo, griglia + schede della verifica online, create il 7/12). Verifica di 70 minuti il 9/12; preparazione ancora da fare.",
+      "data_verifica": "2026-12-09"
     },
     "TPSI/codespace-componenti-4E": {
       "titolo": "Codespace e componenti",
