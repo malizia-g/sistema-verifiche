@@ -15,6 +15,8 @@ Livelli: se gli esercizi hanno "livello" (base, medio, difficile), la griglia ha
 Le aperte, i bonus e i malus si scrivono in risultati/aperte.csv, colonne:
   codice, nome, d1, d2, d3 (punti delle domande aperte), bonus, malus, note
 (la nota spiega i punti tolti nelle aperte e il motivo di bonus e malus).
+Il malus è in punti (si toglie dal totale su 30); il bonus è in VOTI e si aggiunge al voto
+(per esempio +0,5 a chi ha aiutato un compagno, se lo studente aiutato l'ha scritto al docente), con il voto al massimo 10.
 Scrive in risultati/:
   griglia.csv / griglia.json  griglia di valutazione: una riga per studente, una colonna per esercizio,
                               bonus, malus, totale, voto, note (gli errori spiegati in breve).
@@ -194,9 +196,9 @@ def main():
                 del d["note"][n_note:]; d["note"].append(f"{nome_es[eid]}: non svolto")
             row[eid] = round(s_es, 2); d["es"][eid] = s_es; tot += s_es
         ap = aperte_p.get(cod, {}); bonus, malus = numero(ap.get("bonus")), numero(ap.get("malus"))
-        tot = min(30.0, max(0.0, tot + bonus - malus))
+        tot = min(30.0, max(0.0, tot - malus))   # il malus è in punti; il bonus è in voti e si aggiunge al voto
         row["bonus"] = bonus; row["malus"] = malus; row["spiegazioni"] = d["aiuti"]
-        row["totale"] = round(tot, 2); row["voto"] = round(tot / 3, 2)
+        row["totale"] = round(tot, 2); row["voto"] = round(min(10.0, tot / 3 + bonus), 2)
         if (ap.get("note") or "").strip(): d["note"].append(ap["note"].strip())
         if da_correggere: d["note"].insert(0, "DOMANDE APERTE DA CORREGGERE (aperte.csv)"); d["da_correggere"] = True
         row["note"] = " · ".join(d["note"])
@@ -250,7 +252,7 @@ def main():
     liv = [x for x in liv if x[2]]
     intest = ["Studente", "Classe"] + [f"{nome_es[e['id']]} {e.get('titolo', '')} ({fmt(e.get('punti', ''))})".replace(" ()", "") for e in es_k] + \
              [f"{simb} {l} ({fmt(tot)})" for l, simb, tot in liv] + \
-             (["Domande facili"] if costo_aiuto else []) + ["Bonus", "Malus", "Totale (30)", "Voto", "Note"]
+             (["Domande facili"] if costo_aiuto else []) + ["Bonus (voti)", "Malus", "Totale (30)", "Voto", "Note"]
     griglia = [intest]
     for r in sorted(risultati, key=lambda r: r["nome"]):
         c = r["codice"]

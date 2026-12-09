@@ -1,6 +1,6 @@
 {
   "name": "verifiche-galvani",
-  "version": "0.3.2",
+  "version": "0.3.3",
   "description": "Unità didattiche, verifiche online anti-copiatura, preparazione con simulazione e correzione con griglia di valutazione (sistema-verifiche, IIS Galvani).",
   "author": { "name": "Fabio Malizia" },
   "repository": "https://github.com/malizia-g/sistema-verifiche",

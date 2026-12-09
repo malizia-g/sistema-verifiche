@@ -181,7 +181,7 @@ python strumenti/correggi.py verifiche/<MATERIA>/<id>
 Le domande chiuse le corregge lo script. Le aperte (di solito le corregge Claude) vanno in `risultati/aperte.csv`, con le colonne `d1…d3` (punti), `bonus`, `malus` e `note` (perché sono stati tolti punti). Poi si rilancia.
 
 Produce:
-- `griglia.json` / `griglia.csv`: la **griglia di valutazione**, da scrivere nella scheda `griglia` del foglio della verifica. Una riga per studente, una colonna per esercizio, poi Bonus, Malus, Totale (30), Voto e Note. Le note spiegano gli errori: quelli delle domande chiuse li scrive lo script, quelli delle aperte vengono da `aperte.csv`. Il totale resta tra 0 e 30.
+- `griglia.json` / `griglia.csv`: la **griglia di valutazione**, da scrivere nella scheda `griglia` del foglio della verifica. Una riga per studente, una colonna per esercizio, poi Bonus (in voti), Malus (in punti), Totale (30), Voto e Note. Voto = totale ÷ 3 + bonus, al massimo 10. Le note spiegano gli errori: quelli delle domande chiuse li scrive lo script, quelli delle aperte vengono da `aperte.csv`. Il totale resta tra 0 e 30.
 - `risultati.csv`: tutti i dettagli per voce, con eventi e segnalazioni;
 - `report.html`: coppie sospette, aperte raggruppate per domanda, eventi.
 
