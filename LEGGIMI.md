@@ -20,6 +20,7 @@ apps-script/Codice.gs     ← server online unico (collegato al foglio "Registro
 server.py                 ← server di laboratorio
 strumenti/
   valida.py               ← controlla domande.json e chiave.json
+  incroci.py              ← trova le domande che danno la risposta ad altre
   crea_codici.py          ← codici personali + bigliettini
   prepara_foglio.py       ← contenuto del Google Sheet di una verifica
   importa_raccolta.py     ← dal foglio (o da raccolta.json) alla cartella raccolta/
@@ -81,7 +82,7 @@ Errori tipici nel log del workflow:
 
 La crea la skill **crea-verifica** di Claude, partendo dall'esercitazione fatta in classe. A mano i passaggi sono:
 
-1. Scrivi `verifiche/<MATERIA>/<id>/domande.json` e `chiave.json`, poi lancia `python strumenti/valida.py verifiche/<MATERIA>/<id>`.
+1. Scrivi `verifiche/<MATERIA>/<id>/domande.json` e `chiave.json`, poi lancia `python strumenti/valida.py verifiche/<MATERIA>/<id>` e `python strumenti/incroci.py verifiche/<MATERIA>/<id>` (nessuna domanda deve contenere la risposta di un'altra).
 2. Prepara `studenti.csv` (`nome,classe`) e lancia `python strumenti/crea_codici.py verifiche/<MATERIA>/<id> verifiche/<MATERIA>/<id>/studenti.csv`.
    `crea_codici.py` aggiunge sempre il codice di test **Prova Docente**, per provare la verifica prima di darla (non entra nella griglia).
 3. Crea un Google Sheet nuovo. Lancia `python strumenti/prepara_foglio.py verifiche/<MATERIA>/<id>` e scrivi ogni scheda dalla cella A1. Le schede sono: impostazioni, codici, domande, sessioni, risposte, eventi.

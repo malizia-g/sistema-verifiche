@@ -19,6 +19,7 @@ Sistema di Fabio (IIS Galvani): una sola pagina per gli studenti su GitHub Pages
 - **Sito:** GitHub Pages pubblicato dalla **radice** del repository; le pagine stanno in `docs/`. Il pannello docente è `docs/docente.html?v=<ID-foglio>` (senza `docs/` dà 404). Altre pagine: `docs/codice.html` (ritiro del codice con il QR), `docs/foglio.html?t=<titolo>` (foglio da stampare), `docs/prepara.html?p=<nome>` (preparazione alla verifica, contenuti in `docs/prepara/` generati da `preparazioni/<nome>/build.py`).
 - **Strumenti** (in `strumenti/`):
   - `valida.py` controlla domande e chiave;
+  - `incroci.py` trova le domande che danno la risposta ad altre;
   - `crea_codici.py` crea codici e bigliettini;
   - `prepara_foglio.py --xlsx` crea il foglio da caricare;
   - `importa_raccolta.py` porta i dati del foglio nella cartella `raccolta/`;
@@ -55,6 +56,14 @@ Se manca l'elenco degli studenti, chiedilo; nel frattempo puoi preparare domande
 - **Schema dell'architettura nel contesto.** Dopo la frase introduttiva e prima della tabella metti uno **schema SVG** dell'app, con i `%parametri%`: i pezzi e chi contiene chi (per Angular l'albero dei componenti con i selettori), i dati (es. il vettore a caselle con gli indici), cosa si vede nella pagina e le frecce del dato o dei messaggi. Generalo in `build.py` (vedi `_fig()` nella 02.4 Dati e vettori 4F, sorgenti v2 su Drive) e usa i colori della pagina (`var(--accent2)`, `var(--ink)`, `var(--card)`). Lo chiede Fabio (7/12) per far capire subito il sistema.
   - **Nessuna soluzione nelle etichette.** Prima di pubblicare confronta le etichette con le risposte di riquadri, righe e crocette: niente sintassi che è una risposta (tipo `string[]`, `@for (… of …; track …)`, `[x]="y"`, `imports`, `proxy.conf.json`…) né parole su cui c'è una domanda (es. «istanze»). Scrivi a parole: «il padre passa a ogni figlio il suo elemento».
   - Fai uno screenshot dello schema con lo scenario dai **nomi più lunghi**: le etichette ai bordi si tagliano facilmente.
+- **Nessuna domanda risponde a un'altra.** Il testo, il codice, le opzioni e le domande facili di un esercizio non devono contenere la risposta di un altro: lo studente la copia da lì (Fabio, 9/12, sulla 02.4 Dati e vettori 4F). Casi reali di quella verifica:
+  - la crocetta «Perché nel ciclo serve `[inp]="v"`…?» scriveva la risposta del riquadro `<sel [inp]="v" />`;
+  - `{{ inp }}` (riquadro 7) stava già nello schema del contesto;
+  - `@Input()` (riquadro 6) compariva nel testo di due crocette ●;
+  - le crocette «Cosa fa `git switch -c …`?» e «Cosa fa `git push -u origin …`?» davano due righe giuste della sequenza;
+  - «3 istanze» era il buco giusto di una domanda facile e compariva come testo in altre due.
+
+  Le domande sullo stesso concetto vanno bene, ma scritte in modo che **non mostrino la sintassi o la frase giusta** che serve altrove: «cosa succede se togli le quadre?» invece di riscrivere `[inp]="v"`; la crocetta su un comando git usa un comando diverso da quello della sequenza. Attenzione anche alle domande facili: arrivano dopo, ma restano sullo schermo.
 - **Foglio della verifica e schema obbligatorio.** In cima al contesto e nelle istruzioni scrivi che lo studente, **prima di cominciare**, sul foglio stampato (`docs/foglio.html`, fronte e retro) mette nome, classe e codice e **schematizza le informazioni del contesto** (pezzi e porte, tabelle con le colonne, API, pagine e servizi, chi parla con chi), così durante la verifica guarda il suo schema e non va su e giù per la pagina. Scrivi chiaro: **«Chi non fa lo schema perde 3 punti.»** Il retro è per gli appunti; il foglio si consegna. In correzione la penalità va nella colonna `malus` di `aperte.csv` (3, nota «schema del contesto mancante»). Ricorda a Fabio di stampare il foglio (`<sito>docs/foglio.html?t=<titolo>`).
 - **Architettura: chi parla con chi.** Quando la materia ha più pezzi che si parlano (browser, server, database, rete), usa il tipo `messaggi`: `partecipanti` (colonne del diagramma: per il full-stack Browser «qui gira Angular», **Server front-end** «ng serve :4200 + proxy», Flask, MySQL), `strisce` con `da`, `a`, `t` (messaggi, compresi quelli impossibili come distrattori, per esempio browser → MySQL), `passaggi` con un `titolo` che descrive una scena e le `righe` (vedi sotto). La casella di ogni riga sta sulla freccia, che si disegna appena lo studente sceglie; nelle opzioni i pezzi sono scritti da sinistra a destra con la freccia nel verso del messaggio (`Browser ← Server front-end: …`). In chiave: `tipo: "messaggi"`, `passaggi: {P1: {punti, righe: [id giusti]}}`. Serve a far capire che è il browser a fare le chiamate.
 - **Gli schermi sono vicini: niente copiature a colpo d'occhio.** In laboratorio gli studenti hanno gli schermi a pochi centimetri, anche tra file diverse. Studenti vicini (anche di file diverse) devono avere domande **abbastanza diverse**, non solo con altri nomi: tutto ciò che si riconosce da lontano senza leggere (la forma di una freccia, la posizione di una risposta, la sagoma di un blocco di codice, l'ordine delle domande) deve cambiare da uno studente all'altro.
@@ -82,6 +91,8 @@ Scrivi `domande.json` (senza soluzioni) e `chiave.json` in `verifiche/<MATERIA>/
 ### 3. Valida
 
 `python strumenti/valida.py verifiche/<MATERIA>/<id>`. Correggi finché ci sono ERRORI. Sistema anche gli avvisi sensati, per esempio la risposta giusta troppo lunga o i pochi distrattori.
+
+Poi `python strumenti/incroci.py verifiche/<MATERIA>/<id>`: per ogni risposta giusta (crocette, riquadri, righe, buchi delle facili, tracce delle aperte) cerca i suoi pezzi di codice e le sue frasi nel resto della verifica (contesto e schema, codice dei riquadri, stati delle sequenze, testi e opzioni delle altre domande). Leggi ogni segnalazione e riscrivi le domande che regalano una risposta; i falsi allarmi (parole comuni, `@for` citato in una consegna) si lasciano. Rilancia finché restano solo falsi allarmi e dillo a Fabio nel riepilogo. Rifallo anche dopo ogni modifica della revisione (5b).
 
 ### 4. Codici
 

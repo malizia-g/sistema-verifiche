@@ -91,7 +91,7 @@ Contenuto, breve:
 1. **Stato dell'UDA**: tabella dei pezzi con icona, link e stato (fatto / dopo la revisione).
 2. **L'UDA in breve**: classe, ambiente, date, checkpoint e penalità, sezioni S0…Sn, data e durata della verifica.
 3. **Preparazione** (pubblica): contesto diverso da verifica ed esercitazione, esercizi di simulazione, 3 domande aperte di teoria **diverse** da quelle della verifica.
-4. **Verifica** (privata): 80 minuti, 30 punti, 4 scenari nuovi in tabella (app, componenti, dati, branch…) e i contesti già usati da escludere; ogni esercizio con punti e livello; le crocette come tabella di coppie A/B (concetto, versione A, versione B); le domande aperte A/B con i criteri di correzione a mezzi punti.
+4. **Verifica** (privata): 80 minuti, 30 punti, 4 scenari nuovi in tabella (app, componenti, dati, branch…) e i contesti già usati da escludere; ogni esercizio con punti e livello; le crocette come tabella di coppie A/B (concetto, versione A, versione B); le domande aperte A/B con i criteri di correzione a mezzi punti. Già qui controlla che nessuna domanda contenga la risposta di un'altra (sintassi o frase giusta scritta nel testo, nel codice, nello schema o in una domanda facile): vedi la regola in crea-verifica-online.
 5. **Domande per Fabio**: data, scelte di punteggio aperte, cosa stampare.
 
 Manda a Fabio il link e aspetta: corregge nel documento o con i commenti (leggili con `read_file_content` e `includeComments: true`). Solo dopo la sua approvazione passa alla sezione 5.
