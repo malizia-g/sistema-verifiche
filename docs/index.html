@@ -299,6 +299,9 @@ function sequenze(box,e,R,r){
 var SVGNS="http://www.w3.org/2000/svg";
 function sv(t,a,x){ var e=document.createElementNS(SVGNS,t); for(var k in a) e.setAttribute(k,a[k]); if(x!==undefined) e.textContent=x; return e; }
 function messaggi(box,e,R,r){
+  /* colonne in ordine diverso per ogni studente: gli schermi sono vicini e la freccia si vede da lontano.
+     Rng separato, così l'ordine delle altre scelte non cambia. "colonne_fisse": true lascia l'ordine del file. */
+  if(!e.colonne_fisse){ var rc=rng(String(S.seme)+"|"+e.id+"|colonne"); e=Object.assign({},e,{partecipanti:mescola(e.partecipanti,rc)}); }
   var pool=mescola(e.strisce,r), byId={}, col={}; e.strisce.forEach(function(s){byId[s.id]=s;});
   var W=170, X0=95; e.partecipanti.forEach(function(p,i){ col[p.id]=X0+i*W; });
   var nome=function(id){ var p=e.partecipanti.filter(function(x){return x.id===id;})[0]; return p?sub(p.t):id; };
