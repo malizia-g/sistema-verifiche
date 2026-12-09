@@ -136,10 +136,11 @@ def accesso():
         s["ip"] = ip; s["sbloccato"] = False; s["accessi"] = s.get("accessi", 0) + 1
         salva_stato()
         st = CODICI[cod]
-        salvate = leggi_json(os.path.join(RAC, "salvataggi", cod + ".json"), {}).get("risposte", {})
+        salv = leggi_json(os.path.join(RAC, "salvataggi", cod + ".json"), {})
+        salvate = salv.get("risposte", {})
         return jsonify(token=s["token"], nome=st.get("nome", ""), classe=st.get("classe", ""),
                        scenario=st.get("scenario", ""), seme=st.get("seme") or cod,
-                       scadenza=s["scadenza"], ora_server=ora(), inizio=s["inizio"], risposte=salvate, rientro=s["accessi"] > 1)
+                       scadenza=s["scadenza"], ora_server=ora(), inizio=s["inizio"], risposte=salvate, salvato=salv.get("t", 0), rientro=s["accessi"] > 1)
 
 @app.get("/api/domande")
 def domande():

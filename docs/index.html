@@ -184,6 +184,12 @@ var D=null, P={}; // domande, parametri dello scenario
 var API=window.VERIFICA_API||"";
 var URLV=(function(){ try{ return new URLSearchParams(location.search).get("v")||""; }catch(e){ return ""; } })();
 var DISP=(function(){ try{ var d=localStorage.getItem("ver-dispositivo"); if(!d){ d=Math.random().toString(36).slice(2)+Date.now().toString(36); localStorage.setItem("ver-dispositivo",d); } return d; }catch(e){ return "nd-"+Math.random().toString(36).slice(2); } })();
+/* la scheda in cui lo studente lavora è quella "attiva": solo lei salva e rientra da sola se la sessione scade */
+var TAB=Math.random().toString(36).slice(2);
+function attiva(){ try{ if(S.cod) localStorage.setItem("ver-attiva-"+S.cod,TAB); }catch(e){} }
+function sonoAttiva(){ try{ var a=localStorage.getItem("ver-attiva-"+S.cod); return !a||a===TAB; }catch(e){ return true; } }
+window.addEventListener("focus",attiva);
+document.addEventListener("visibilitychange",function(){ if(!document.hidden) attiva(); });
 function api(path,body){
   if(API){
     var m=path.match(/\/api\/(\w+)(?:\?token=(.*))?/), dati=body?JSON.parse(JSON.stringify(body)):{};
@@ -203,8 +209,12 @@ function entra(){
     var loc={}; try{ loc=JSON.parse(localStorage.getItem("ver-"+c)||"{}"); }catch(e){}
     /* le risposte nel browser valgono solo per la stessa sessione: dopo «Azzera» del docente si riparte da zero */
     if(loc.inizio!==undefined ? loc.inizio!==j.inizio : !j.rientro){ loc={}; try{ localStorage.removeItem("ver-"+c); }catch(e){} }
-    S.risposte = (j.risposte && Object.keys(j.risposte).length) ? j.risposte : (loc.risposte||{});
+    /* tiene la copia più recente: quella del server o quella rimasta nel browser (salvataggi non arrivati) */
+    var srv=(j.risposte && Object.keys(j.risposte).length) ? j.risposte : null;
+    var locNuova = loc.risposte && (!srv || (loc.ts && Number(j.salvato) && loc.ts > Number(j.salvato)+2));
+    S.risposte = locNuova ? loc.risposte : (srv||{});
     S.tempi = loc.tempi||{};
+    attiva();
     return api("/api/domande?token="+encodeURIComponent(S.token)).then(function(d){
       D=d; document.title=d.titolo||"Verifica";
       $("rCiao").textContent="Ciao "+(S.nome||c);
@@ -257,7 +267,7 @@ var COME={
  riquadri:"<b>Come si risponde.</b> Nel codice ogni <code>[ n ] scegli…</code> è un <b>buco</b>: apri il menu e scegli cosa va scritto lì. Leggi tutto il file prima di scegliere: le altre righe ti dicono cosa serve.",
  messaggi:"<b>Come si risponde.</b> Ogni colonna è un <b>programma</b> (o il database). Ogni messaggio è una <b>freccia</b> da chi lo manda a chi lo riceve. Aggiungi i messaggi dal menu <b>nell'ordine in cui avvengono</b>: il disegno sotto si aggiorna e ti mostra le frecce. Con ↑ sposti un messaggio prima, con × lo togli. Alcuni messaggi sono impossibili: non usarli."
 };
-function segna(k){ var now=Math.round((Date.now()-S.t0)/1000), x=S.tempi[k]=S.tempi[k]||{p:now,n:0}; x.u=now; x.n++; salvaPresto(); }
+function segna(k){ attiva(); var now=Math.round((Date.now()-S.t0)/1000), x=S.tempi[k]=S.tempi[k]||{p:now,n:0}; x.u=now; x.n++; salvaPresto(); }
 
 /* Es. tipo "sequenze": strisce da mettere in ordine tra due stati */
 function sequenze(box,e,R,r){
@@ -478,9 +488,26 @@ function facile(box,e,q,R,f){
 
 /* ---- salvataggio ---- */
 var tSalva=null;
-function locale(){ try{ localStorage.setItem("ver-"+S.cod,JSON.stringify({risposte:S.risposte,tempi:S.tempi,inizio:S.inizio})); }catch(e){} }
+function locale(){ try{ localStorage.setItem("ver-"+S.cod,JSON.stringify({risposte:S.risposte,tempi:S.tempi,inizio:S.inizio,ts:Date.now()/1000+(S.offset||0)})); }catch(e){} }
 function salvaPresto(){ locale(); $("tSave").textContent="modifiche da salvare…"; clearTimeout(tSalva); tSalva=setTimeout(salva,API?8000:1500); }
-function salva(){ if(S.consegnata) return; api("/api/salva",{token:S.token,risposte:S.risposte,tempi:S.tempi,versione:S.versione}).then(function(j){ S.scadenza=j.scadenza; S.offset=j.ora_server-Date.now()/1000; $("tSave").textContent="salvato "+new Date().toLocaleTimeString("it-IT",{hour:"2-digit",minute:"2-digit"}); }).catch(function(e){ $("tSave").textContent="non salvato sul server (riprovo)"; if(e.status===409) finita(false,e.message); }); }
+function scaduta(e){ return !!e && (e.status===401 || /Sessione scaduta/i.test(e.message||"")); }
+/* sessione non più valida (es. codice usato anche in un'altra scheda): rientra con lo stesso codice, senza perdere le risposte */
+var inRiaggancio=null;
+function riaggancia(){
+  if(inRiaggancio) return inRiaggancio;
+  inRiaggancio=api("/api/accesso",{codice:S.cod,ua:navigator.userAgent}).then(function(j){
+    S.token=j.token; S.scadenza=j.scadenza; S.offset=j.ora_server-Date.now()/1000; inRiaggancio=null; attiva(); evento("sessione-ripresa");
+  },function(e){ inRiaggancio=null;
+    if(/già stata consegnata/i.test(e.message||"")) finita(false,"Questa verifica risulta già consegnata.");
+    else alertBox("Non riesco a salvare: "+(e.message||"chiama il professore")+" Non chiudere la pagina.");
+    throw e; });
+  return inRiaggancio;
+}
+function altraScheda(){ alertBox("Questa verifica è aperta anche in un'altra scheda: continua in quella e chiudi questa."); }
+function salva(ritentato){ if(S.consegnata) return; if(!sonoAttiva()){ altraScheda(); return; }
+  api("/api/salva",{token:S.token,risposte:S.risposte,tempi:S.tempi,versione:S.versione}).then(function(j){ S.scadenza=j.scadenza; S.offset=j.ora_server-Date.now()/1000; $("tSave").style.color=""; $("tSave").textContent="salvato "+new Date().toLocaleTimeString("it-IT",{hour:"2-digit",minute:"2-digit"}); locale(); })
+  .catch(function(e){ if(scaduta(e) && ritentato!==true){ riaggancia().then(function(){ salva(true); }).catch(function(){}); return; }
+    $("tSave").textContent="non salvato sul server (riprovo)"; if(e.status===409) finita(false,e.message); }); }
 setInterval(function(){ if(S.token && !S.consegnata && $("vVerifica").hidden===false) salva(); },API?45000:30000);
 
 /* ---- tempo ---- */
@@ -500,9 +527,11 @@ $("tConsegna").addEventListener("click",function(){ var n=mancanti(); $("cTesto"
 $("cNo").addEventListener("click",function(){ $("oConferma").hidden=true; });
 $("cSi").addEventListener("click",function(){ consegna(false); });
 var inConsegna=false;
-function consegna(auto){ if(S.consegnata||inConsegna) return; inConsegna=true; locale();
+function consegna(auto,ritentato){ if(S.consegnata||inConsegna) return;
+  if(auto && !sonoAttiva()) return;   // la consegna automatica la fa la scheda in cui lo studente lavora
+  inConsegna=true; locale();
   api("/api/consegna",{token:S.token,risposte:S.risposte,tempi:S.tempi,versione:S.versione,automatica:auto}).then(function(j){ finita(auto, j&&j.fuori_tempo ? "Consegnata fuori tempo: valgono le risposte salvate prima della scadenza." : undefined); })
-  .catch(function(){ inConsegna=false; $("oConferma").hidden=true; alertBox("Consegna non riuscita: il server non risponde. Non chiudere la pagina e chiama il professore."); }); }
+  .catch(function(e){ inConsegna=false; if(scaduta(e) && !ritentato){ riaggancia().then(function(){ consegna(auto,true); }).catch(function(){}); return; } $("oConferma").hidden=true; alertBox("Consegna non riuscita: il server non risponde. Non chiudere la pagina e chiama il professore."); }); }
 function finita(auto,motivo){ S.consegnata=true; $("oConferma").hidden=true; $("oSchermo").hidden=true; $("vVerifica").hidden=true; $("vFine").hidden=false;
   $("fTesto").textContent=motivo||((auto?"Tempo scaduto: consegna automatica alle ":"Consegnata alle ")+new Date().toLocaleTimeString("it-IT",{hour:"2-digit",minute:"2-digit"})+".");
   try{ if(document.fullscreenElement) document.exitFullscreen(); }catch(e){} }

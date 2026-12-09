@@ -13,6 +13,7 @@
  */
 
 const TOLLERANZA_S = 60;      // secondi concessi dopo la scadenza (rete lenta)
+const CHIUSURA_AUTO_S = 180;  // dopo scadenza + tolleranza + questo, il pannello chiude da solo chi non ha consegnato
 const SCHEDE_REGISTRO = {
   registro:     ["id_foglio", "verifica", "materia", "classe", "creata", "note"],
   impostazioni: ["chiave", "valore"]
@@ -49,7 +50,8 @@ function doPost(e) {
     const f = AZIONI[d.azione];
     r = f ? f(d) : errore(400, "Azione sconosciuta");
   } catch (x) {
-    r = errore(500, (x && x.message) || String(x));
+    const msg = (x && x.message) || String(x);
+    r = errore(/^Sessione scaduta/.test(msg) ? 401 : 500, msg);   // 401: la pagina rientra da sola con il codice
   }
   return json(r);
 }
@@ -100,7 +102,7 @@ const AZIONI = {
       return {
         v: V.id, token: s.token, nome: st.nome, classe: st.classe, scenario: String(st.scenario || ""), seme: cod,
         scadenza: Number(s.scadenza), ora_server: ora, inizio: Number(s.inizio),
-        risposte: salv ? jsonDa(salv.risposte, {}) : {}, rientro: s.accessi > 1
+        risposte: salv ? jsonDa(salv.risposte, {}) : {}, salvato: salv ? Number(salv.t) || 0 : 0, rientro: s.accessi > 1
       };
     });
   },
@@ -235,6 +237,7 @@ const AZIONI = {
   stato: function (d) {
     controllaPassword(d);
     const ss = apriRegistrata(d.v), codici = tutte(ss, "codici"), sess = {}, perDisp = {};
+    chiudiScadute(ss);   // chi è oltre il tempo e la cui pagina non ha consegnato (scheda chiusa, PC in sospensione…)
     tutte(ss, "sessioni").forEach(function (s) {
       sess[s.codice] = s;
       if (s.dispositivo) (perDisp[s.dispositivo] = perDisp[s.dispositivo] || []).push(s.codice);
@@ -341,12 +344,7 @@ const AZIONI = {
       const s = leggi(ss, "sessioni", cod), ora = adesso();
       if (!s) return errore(404, "Lo studente non è ancora entrato.");
       if (vero(s.consegnata)) return { ok: true };
-      const r = leggi(ss, "risposte", cod) || { codice: cod, versione: {}, risposte: {}, tempi: {} };
-      r.t = ora; r.stato = "consegnata"; r.automatica = true; r.fuori_tempo = "";
-      scrivi(ss, "risposte", r);
-      s.consegnata = true; s.ora_consegna = ora;
-      scrivi(ss, "sessioni", s);
-      aggiungiEvento(ss, cod, "chiusa-dal-docente", "", "valgono le risposte dell'ultimo salvataggio", "");
+      chiudiSessione(ss, s, "chiusa-dal-docente");
       return { ok: true };
     });
   },
@@ -511,6 +509,27 @@ function creaScheda(ss, n, intest) {
   const sh = ss.getSheetByName(n) || ss.insertSheet(n);
   if (sh.getLastRow() === 0) { sh.appendRow(intest); sh.setFrozenRows(1); }
   return sh;
+}
+
+/* consegna d'ufficio: valgono le risposte dell'ultimo salvataggio */
+function chiudiSessione(ss, s, tipo) {
+  const ora = adesso(), cod = s.codice;
+  const r = leggi(ss, "risposte", cod) || { codice: cod, versione: {}, risposte: {}, tempi: {} };
+  r.t = ora; r.stato = "consegnata"; r.automatica = true; r.fuori_tempo = "";
+  scrivi(ss, "risposte", r);
+  s.consegnata = true; s.ora_consegna = ora;
+  scrivi(ss, "sessioni", s);
+  aggiungiEvento(ss, cod, tipo, "", "valgono le risposte dell'ultimo salvataggio", "");
+}
+
+function chiudiScadute(ss) {
+  const limite = function (s) { return adesso() > Number(s.scadenza) + TOLLERANZA_S + CHIUSURA_AUTO_S; };
+  if (!tutte(ss, "sessioni").some(function (s) { return s.codice && !vero(s.consegnata) && Number(s.scadenza) && limite(s); })) return;
+  conBlocco(function () {
+    tutte(ss, "sessioni").forEach(function (s) {
+      if (s.codice && !vero(s.consegnata) && Number(s.scadenza) && limite(s)) chiudiSessione(ss, s, "chiusa-automaticamente");
+    });
+  });
 }
 
 function conBlocco(f) {
